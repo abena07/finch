@@ -2,7 +2,7 @@
 
 finch is a personal agent that learns to read your bank and mobile money alerts. like darwin's finches, every parser starts from one ancestor and adapts to its own bank.
 
-**status:** early. the scorer works. evolution, sprites and the live page are still being built, see the [issues](../../issues).
+**status:** early. the scorer and the evolution loop work locally with a fake llm. the real llm, sprites and the live page are still being built, see the [issues](../../issues).
 
 ## how it will work
 
@@ -23,6 +23,14 @@ go test ./...
 ```
 
 the local runner is not a sandbox. only use it with parsers you trust.
+
+## try the evolution loop
+
+```sh
+go run ./cmd/finch evolve -bank us-card
+```
+
+this uses a fake llm that adds prepared code, so it is free and safe to run locally. its scores say nothing about a real llm. stop it at any time and run it again to resume. state is kept in `finch.db`.
 
 ## sample data
 
