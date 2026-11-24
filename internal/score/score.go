@@ -17,6 +17,10 @@ import (
 
 var Fields = []string{"is_transaction", "amount", "currency", "direction", "counterparty", "date", "balance_after"}
 
+// Unknown marks a parser that said it does not recognise the alert. It scores 0,
+// but is worth telling apart from a wrong answer.
+const Unknown runner.Failure = "unknown"
+
 // BadOutput marks a run that exited cleanly but printed invalid JSON.
 const BadOutput runner.Failure = "bad_output"
 
@@ -74,7 +78,9 @@ func scoreSample(s dataset.Sample, out runner.Output) SampleResult {
 	res := SampleResult{Sample: s, Failure: out.Failure}
 	if res.Failure == runner.OK {
 		got, err := parse(out.Stdout)
-		if err != nil {
+		if errors.Is(err, errUnknown) {
+			res.Failure = Unknown
+		} else if err != nil {
 			res.Failure = BadOutput
 		} else {
 			res.Got = got
@@ -99,10 +105,13 @@ func scoreSample(s dataset.Sample, out runner.Output) SampleResult {
 	return res
 }
 
+var errUnknown = errors.New("parser does not recognise the alert")
+
 // parse accepts exactly one JSON object with correctly typed fields.
 func parse(stdout []byte) (*dataset.Transaction, error) {
 	dec := json.NewDecoder(bytes.NewReader(stdout))
 	var raw struct {
+		Unknown       bool  `json:"unknown"`
 		IsTransaction *bool `json:"is_transaction"`
 		dataset.Transaction
 	}
@@ -111,6 +120,9 @@ func parse(stdout []byte) (*dataset.Transaction, error) {
 	}
 	if _, err := dec.Token(); err != io.EOF {
 		return nil, errors.New("trailing output")
+	}
+	if raw.Unknown {
+		return nil, errUnknown
 	}
 	if raw.IsTransaction == nil {
 		return nil, errors.New("missing is_transaction")

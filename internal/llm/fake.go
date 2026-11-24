@@ -66,8 +66,12 @@ var genes = []gene{
 
 func (Fake) Complete(_ context.Context, r Request) (Response, error) {
 	res := Response{Model: "fake", InTokens: len(r.Prompt) / 4}
-	if r.Kind == "journal" {
-		res.Text = "The population changed a little today. The fitter survived."
+	if r.Kind == "decide" {
+		action := "continue"
+		if strings.Contains(r.Prompt, "without improvement: 3") {
+			action = "stop"
+		}
+		res.Text = `{"action":"` + action + `","reason":"prepared reply","journal":"The population changed a little today. The fitter survived."}`
 	} else {
 		code := between(r.Prompt, "<parser>\n", "\n</parser>")
 		h := fnv.New32a()
