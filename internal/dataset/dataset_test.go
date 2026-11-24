@@ -3,6 +3,7 @@ package dataset
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -61,16 +62,18 @@ func write(t *testing.T, path, data string) {
 	}
 }
 
-func TestPrivateSamplesAreAlwaysHeldOut(t *testing.T) {
+func TestPrivateSamplesKeepTheirSplit(t *testing.T) {
 	dir := t.TempDir()
-	row := `[{"text":"hi","holdout":false,"expected":{"is_transaction":false}}]`
-	write(t, filepath.Join(dir, "a-bank.json"), row)
-	write(t, filepath.Join(dir, "private", "a-bank.json"), row)
+	write(t, filepath.Join(dir, "a-bank.json"), `[{"text":"public","expected":{"is_transaction":false}}]`)
+	write(t, filepath.Join(dir, "private", "a-bank.json"), `[
+		{"text":"practice","expected":{"is_transaction":false}},
+		{"text":"exam","holdout":true,"expected":{"is_transaction":false}}]`)
 	b, err := Load(dir, "a-bank")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(b.Samples) != 2 || b.Samples[0].Holdout || !b.Samples[1].Holdout || !b.Samples[1].Private {
+	want := []Sample{{Text: "public"}, {Text: "practice", Private: true}, {Text: "exam", Private: true, Holdout: true}}
+	if !reflect.DeepEqual(b.Samples, want) {
 		t.Fatalf("got %+v", b.Samples)
 	}
 }

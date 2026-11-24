@@ -31,8 +31,8 @@ type Sample struct {
 	Holdout  bool        `json:"holdout,omitempty"`
 	Expected Transaction `json:"expected"`
 
-	// Private samples come from testdata/private. They are always held out, so
-	// real data never reaches an LLM prompt.
+	// Private samples come from testdata/private, which git ignores. They may be
+	// used for training, but their text must never be shown publicly.
 	Private bool `json:"-"`
 }
 
@@ -90,9 +90,7 @@ func Load(dir, name string) (*Bank, error) {
 		}
 		found = true
 		for _, s := range samples {
-			if private {
-				s.Private, s.Holdout = true, true
-			}
+			s.Private = private
 			b.Samples = append(b.Samples, s)
 		}
 	}
