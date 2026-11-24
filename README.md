@@ -30,7 +30,7 @@ the local runner is not a sandbox. only use it with parsers you trust.
 go run ./cmd/finch evolve -bank us-card
 ```
 
-this uses a fake llm that adds prepared code, so it is free and safe to run locally. its scores say nothing about a real llm. stop it at any time and run it again to resume. state is kept in `finch.db`.
+this uses a fake llm that adds prepared code, so it is free and safe to run locally. its scores say nothing about a real llm. after each generation the llm also chooses whether to continue, branch, stop or ask for more examples. stop it at any time and run it again to resume. state is kept in `finch.db`.
 
 ## sample data
 

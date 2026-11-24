@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS runs (
 CREATE UNIQUE INDEX IF NOT EXISTS one_running ON runs(bank) WHERE status = 'running';
 CREATE TABLE IF NOT EXISTS generations (
   run INTEGER NOT NULL REFERENCES runs(id), gen INTEGER NOT NULL,
-  started INTEGER NOT NULL, finished INTEGER, journal TEXT, PRIMARY KEY (run, gen));
+  started INTEGER NOT NULL, finished INTEGER, journal TEXT, decision TEXT, PRIMARY KEY (run, gen));
 CREATE TABLE IF NOT EXISTS creatures (
   id INTEGER PRIMARY KEY, run INTEGER NOT NULL REFERENCES runs(id), gen INTEGER NOT NULL,
   slot INTEGER NOT NULL, parent INTEGER REFERENCES creatures(id), code TEXT NOT NULL,
@@ -62,11 +62,24 @@ func Open(path string) (*Store, error) {
 		db.SetMaxOpenConns(1)
 		_, err = db.Exec(schema)
 	}
+	if err == nil {
+		err = addDecisionColumn(db)
+	}
 	if err != nil {
 		lock.Close()
 		return nil, err
 	}
 	return &Store{db, lock}, nil
+}
+
+// addDecisionColumn upgrades databases made before decisions existed.
+func addDecisionColumn(db *sql.DB) error {
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('generations') WHERE name='decision'`).Scan(&n); err != nil || n > 0 {
+		return err
+	}
+	_, err := db.Exec(`ALTER TABLE generations ADD COLUMN decision TEXT`)
+	return err
 }
 
 func (s *Store) Close() error { return errors.Join(s.db.Close(), s.lock.Close()) }
@@ -245,15 +258,24 @@ func (s *Store) Creatures(run int64) ([]*Creature, error) {
 	return out, rows.Err()
 }
 
+// Decision is what the scientist chose after a generation, as allowed by the
+// engine. It is public.
+type Decision struct {
+	Action   string `json:"action"` // continue, branch, stop or ask
+	Creature int64  `json:"creature,omitempty"`
+	Reason   string `json:"reason,omitempty"`
+}
+
 type Generation struct {
 	Gen      int
 	Finished bool
 	Millis   int64
 	Journal  *string
+	Decision *Decision
 }
 
 func (s *Store) Generations(run int64) ([]Generation, error) {
-	rows, err := s.db.Query(`SELECT gen,finished IS NOT NULL,COALESCE(finished-started,0),journal FROM generations WHERE run=? ORDER BY gen`, run)
+	rows, err := s.db.Query(`SELECT gen,finished IS NOT NULL,COALESCE(finished-started,0),journal,decision FROM generations WHERE run=? ORDER BY gen`, run)
 	if err != nil {
 		return nil, err
 	}
@@ -261,8 +283,14 @@ func (s *Store) Generations(run int64) ([]Generation, error) {
 	var out []Generation
 	for rows.Next() {
 		var g Generation
-		if err := rows.Scan(&g.Gen, &g.Finished, &g.Millis, &g.Journal); err != nil {
+		var decision *string
+		if err := rows.Scan(&g.Gen, &g.Finished, &g.Millis, &g.Journal, &decision); err != nil {
 			return nil, err
+		}
+		if decision != nil {
+			if err := json.Unmarshal([]byte(*decision), &g.Decision); err != nil {
+				return nil, err
+			}
 		}
 		out = append(out, g)
 	}
@@ -304,16 +332,24 @@ func (s *Store) FinishGeneration(run int64, gen int, dead []int64) error {
 	})
 }
 
-func (s *Store) SaveJournal(run int64, gen int, text string) error {
+// SaveDecision records the decision and notebook entry together, once.
+func (s *Store) SaveDecision(run int64, gen int, d Decision, journal string) error {
+	b, err := json.Marshal(d)
+	if err != nil {
+		return err
+	}
 	return s.tx(func(tx *sql.Tx) error {
-		res, err := tx.Exec(`UPDATE generations SET journal=? WHERE run=? AND gen=? AND journal IS NULL`, text, run, gen)
+		res, err := tx.Exec(`UPDATE generations SET decision=?,journal=? WHERE run=? AND gen=? AND decision IS NULL`, string(b), journal, run, gen)
 		if err != nil {
 			return err
 		}
-		if n, _ := res.RowsAffected(); n == 0 || text == "" {
+		if n, _ := res.RowsAffected(); n == 0 {
 			return nil
 		}
-		return event(tx, run, "journal", map[string]any{"gen": gen, "text": text})
+		if err := event(tx, run, "decision", map[string]any{"gen": gen, "action": d.Action, "creature": d.Creature, "reason": d.Reason}); err != nil || journal == "" {
+			return err
+		}
+		return event(tx, run, "journal", map[string]any{"gen": gen, "text": journal})
 	})
 }
 

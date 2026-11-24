@@ -37,6 +37,7 @@ func TestScoreSample(t *testing.T) {
 		{"empty", ``, tx, 0, BadOutput},
 		{"null", `null`, tx, 0, BadOutput},
 		{"two objects", right + right, tx, 0, BadOutput},
+		{"says unknown", `{"unknown":true}`, tx, 0, Unknown},
 		{"NaN", `{"is_transaction":true,"amount":NaN}`, tx, 0, BadOutput},
 		{"string amount", `{"is_transaction":true,"amount":"10.5"}`, tx, 0, BadOutput},
 		{"no is_transaction", `{"amount":10.5}`, promo, 0, BadOutput},

@@ -91,6 +91,11 @@ func printRun(st *store.Store, run *store.Run) error {
 				mark, c.ID, c.Parent, 100*c.Train, 100*c.Holdout, bad, c.Status)
 		}
 	}
+	for _, g := range gens {
+		if g.Decision != nil && (g.Decision.Action != "continue" || g.Decision.Reason != "") {
+			fmt.Printf("generation %d decision: %s. %s\n", g.Gen, g.Decision.Action, g.Decision.Reason)
+		}
+	}
 	for _, u := range usage {
 		fmt.Printf("llm %s: %d calls, %d errors, %d in, %d out, $%.4f\n",
 			u.Model, u.Calls, u.Errors, u.In, u.Out, llm.CostUSD(u.Model, u.In, u.Out))

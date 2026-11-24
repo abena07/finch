@@ -117,7 +117,8 @@ func (e *Engine) loop(ctx context.Context, run *store.Run, bank *dataset.Bank, c
 		if err != nil {
 			return err
 		}
-		if err := e.journal(ctx, run, cfg, gen); err != nil {
+		d, err := e.decide(ctx, run, cfg, gen)
+		if err != nil {
 			return err
 		}
 		cs, err := e.Store.Creatures(run.ID)
@@ -130,6 +131,10 @@ func (e *Engine) loop(ctx context.Context, run *store.Run, bank *dataset.Bank, c
 			reason = "target"
 		case reason == "" && gen >= cfg.MaxGenerations:
 			reason = "generations"
+		case reason == "" && d.Action == "stop":
+			reason = "scientist_stop"
+		case reason == "" && d.Action == "ask":
+			reason = "needs_examples"
 		}
 		if err := e.at("before finish"); err != nil {
 			return err
@@ -169,6 +174,16 @@ func (e *Engine) generation(ctx context.Context, run *store.Run, bank *dataset.B
 		slots = 1
 	}
 	parents = ranked(parents)
+	if gen > 0 {
+		if d := gens[gen-1].Decision; d != nil && d.Action == "branch" {
+			// The chosen finch breeds first, even if it died, alongside the best.
+			for _, c := range cs {
+				if c.ID == d.Creature {
+					parents = []*store.Creature{c, parents[0]}
+				}
+			}
+		}
+	}
 
 	hatched := 0
 	for slot := range slots {
@@ -344,38 +359,35 @@ func (e *Engine) evaluate(ctx context.Context, c *store.Creature, bank *dataset.
 	return nil
 }
 
-// journal writes the notebook entry. A failed call leaves an empty entry.
-func (e *Engine) journal(ctx context.Context, run *store.Run, cfg Config, gen int) error {
+// decide asks the scientist what to do next. A failed call means "continue".
+func (e *Engine) decide(ctx context.Context, run *store.Run, cfg Config, gen int) (store.Decision, error) {
 	gens, err := e.Store.Generations(run.ID)
-	if err != nil || gen == 0 || gens[gen].Journal != nil {
-		return err
+	if err != nil {
+		return store.Decision{}, err
+	}
+	if gen == 0 {
+		return store.Decision{Action: "continue"}, nil
+	}
+	if d := gens[gen].Decision; d != nil {
+		return *d, nil
 	}
 	cs, err := e.Store.Creatures(run.ID)
 	if err != nil {
-		return err
+		return store.Decision{}, err
 	}
-	var dead []int64
-	for _, c := range cs {
-		if c.Gen <= gen && !c.Alive && c.Status == "scored" {
-			dead = append(dead, c.ID)
-		}
-	}
-	var text string
-	err = e.call(ctx, run, cfg, gen, -1, journalRequest(run.Bank, gen, cs, dead), func(t string) error {
-		if r := []rune(t); len(r) > 600 {
-			t = string(r[:600])
-		}
-		text = t
+	d, journal := store.Decision{Action: "continue"}, ""
+	err = e.call(ctx, run, cfg, gen, -1, decideRequest(run.Bank, cfg, gen, cs), func(text string) error {
+		d, journal = parseDecision(text, gen, cs)
 		return nil
 	})
 	if ctx.Err() != nil {
-		return ctx.Err()
+		return d, ctx.Err()
 	}
 	if errors.Is(err, errCrash) {
-		return err
+		return d, err
 	}
-	if err := e.at("before journal"); err != nil {
-		return err
+	if err := e.at("before decision"); err != nil {
+		return d, err
 	}
-	return e.Store.SaveJournal(run.ID, gen, text)
+	return d, e.Store.SaveDecision(run.ID, gen, d, journal)
 }
