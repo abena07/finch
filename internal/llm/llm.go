@@ -26,6 +26,7 @@ type Error struct {
 	Err       error
 	Permanent bool // retrying cannot help
 	Unbilled  bool // certain that no tokens were charged
+	Billed    bool // the response reports exactly what was charged
 }
 
 func (e *Error) Error() string { return e.Err.Error() }
