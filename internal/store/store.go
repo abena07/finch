@@ -374,17 +374,17 @@ func (s *Store) BeginCall(run int64, gen, slot int, kind string, reserve, budget
 	return id, err
 }
 
-// CallDone is what FinishCall records. With Err set and Unbilled false, the
+// CallDone is what FinishCall records. With Err set and Known false, the
 // reservation is kept because the call may have been charged.
 type CallDone struct {
-	Model    string
-	In, Out  int
-	Err      error
-	Unbilled bool
+	Model   string
+	In, Out int
+	Err     error
+	Known   bool // In and Out are exact
 }
 
 func (d CallDone) values() (in, out any, msg string) {
-	if d.Err == nil || d.Unbilled {
+	if d.Err == nil || d.Known {
 		in, out = d.In, d.Out
 	}
 	if d.Err != nil {

@@ -305,7 +305,7 @@ func (e *Engine) call(ctx context.Context, run *store.Run, cfg Config, gen, slot
 		done := store.CallDone{Model: res.Model, In: res.InTokens, Out: res.OutTokens, Err: callErr}
 		var le *llm.Error
 		if errors.As(callErr, &le) {
-			done.Unbilled = le.Unbilled
+			done.Known = le.Unbilled || le.Billed
 		}
 		if callErr == nil {
 			callErr = use(res.Text)
