@@ -1,0 +1,187 @@
+[
+  {
+    "text": "Payment received for GHS 150.00 from AMA TESTER. Current Balance: GHS 420.55. Available Balance: GHS 420.55. Reference: lunch. Transaction ID: 90000000001. TRANSACTION FEE: 0.00",
+    "expected": {
+      "is_transaction": true,
+      "amount": 150,
+      "currency": "GHS",
+      "direction": "credit",
+      "counterparty": "AMA TESTER",
+      "date": null,
+      "balance_after": 420.55
+    }
+  },
+  {
+    "text": "Payment made for GHS 35.00 to KOFI SAMPLE. Current Balance: GHS 385.20. Available Balance: GHS 385.20. Reference: fuel. Transaction ID: 90000000002. Fee charged: GHS 0.35, Tax charged: GHS 0.00.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 35,
+      "currency": "GHS",
+      "direction": "debit",
+      "counterparty": "KOFI SAMPLE",
+      "date": null,
+      "balance_after": 385.2
+    }
+  },
+  {
+    "text": "Your payment of GHS 60.00 to DEMO POWER PREPAID has been completed at 2026-10-03 08:14:22. Your new balance: GHS 325.20. Fee was GHS 0.00. Reference: meter. Financial Transaction Id: 90000000003.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 60,
+      "currency": "GHS",
+      "direction": "debit",
+      "counterparty": "DEMO POWER PREPAID",
+      "date": "2026-10-03",
+      "balance_after": 325.2
+    }
+  },
+  {
+    "text": "Cash Out made for GHS 200.00 to SAMPLE KIOSK VENTURES. Current Balance: GHS 123.20. Financial Transaction Id: 90000000004. Cash-out fee is charged automatically: GHS 2.00.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 200,
+      "currency": "GHS",
+      "direction": "debit",
+      "counterparty": "SAMPLE KIOSK VENTURES",
+      "date": null,
+      "balance_after": 123.2
+    }
+  },
+  {
+    "text": "Cash In received for GHS 500.00 from PLACEHOLDER ENTERPRISE. Current Balance: GHS 623.20. Available Balance: GHS 623.20. Transaction ID: 90000000005. Fee charged: GHS 0.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 500,
+      "currency": "GHS",
+      "direction": "credit",
+      "counterparty": "PLACEHOLDER ENTERPRISE",
+      "date": null,
+      "balance_after": 623.2
+    }
+  },
+  {
+    "text": "Payment made for GHS 1,250.50 to YAA EXAMPLE. Current Balance: GHS 2,010.75. Available Balance: GHS 2,010.75. Reference: rent october. Transaction ID: 90000000006. Fee charged: GHS 10.00, Tax charged: GHS 0.00.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 1250.5,
+      "currency": "GHS",
+      "direction": "debit",
+      "counterparty": "YAA EXAMPLE",
+      "date": null,
+      "balance_after": 2010.75
+    }
+  },
+  {
+    "text": "Your payment of GHS 20.00 to TESTNET AIRTIME has been completed at 2026-10-11 19:40:05. Your new balance: GHS 1,990.75. Fee was GHS 0.00. Reference: airtime. Financial Transaction Id: 90000000007.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 20,
+      "currency": "GHS",
+      "direction": "debit",
+      "counterparty": "TESTNET AIRTIME",
+      "date": "2026-10-11",
+      "balance_after": 1990.75
+    }
+  },
+  {
+    "text": "Payment received for GHS 2,400.00 from FICTION FOODS LTD. Current Balance: GHS 4,390.75. Available Balance: GHS 4,390.75. Reference: salary. Transaction ID: 90000000008. TRANSACTION FEE: 0.00",
+    "expected": {
+      "is_transaction": true,
+      "amount": 2400,
+      "currency": "GHS",
+      "direction": "credit",
+      "counterparty": "FICTION FOODS LTD",
+      "date": null,
+      "balance_after": 4390.75
+    }
+  },
+  {
+    "text": "Your verification code is 000000. It expires in 5 minutes. Do not share your MoMo PIN or code with anyone.",
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Yello! Send GHS 50 or more this weekend and stand a chance to win GHS 1,000. Dial the short code to join.",
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Payment received for GHS 75.25 from KWESI MOCK. Current Balance: GHS 4,466.00. Available Balance: GHS 4,466.00. Reference: . Transaction ID: 90000000009. TRANSACTION FEE: 0.00",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 75.25,
+      "currency": "GHS",
+      "direction": "credit",
+      "counterparty": "KWESI MOCK",
+      "date": null,
+      "balance_after": 4466
+    }
+  },
+  {
+    "text": "Your payment of GHS 1,100.00 to DEMO SCHOOL FEES has been completed at 2026-10-22 10:02:51. Your new balance: GHS 3,366.00. Fee was GHS 5.00. Reference: term 1. Financial Transaction Id: 90000000010.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 1100,
+      "currency": "GHS",
+      "direction": "debit",
+      "counterparty": "DEMO SCHOOL FEES",
+      "date": "2026-10-22",
+      "balance_after": 3366
+    }
+  },
+  {
+    "text": "Cash Out made for GHS 80.00 to INVENTED MART. Current Balance: GHS 3,285.20. Financial Transaction Id: 90000000011. Cash-out fee is charged automatically: GHS 0.80.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 80,
+      "currency": "GHS",
+      "direction": "debit",
+      "counterparty": "INVENTED MART",
+      "date": null,
+      "balance_after": 3285.2
+    }
+  },
+  {
+    "text": "Payment made for GHS 12.00 to ESI FAKE-NAME. Current Balance: GHS 3,273.08. Available Balance: GHS 3,273.08. Reference: waakye. Transaction ID: 90000000012. Fee charged: GHS 0.12, Tax charged: GHS 0.00.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 12,
+      "currency": "GHS",
+      "direction": "debit",
+      "counterparty": "ESI FAKE-NAME",
+      "date": null,
+      "balance_after": 3273.08
+    }
+  },
+  {
+    "text": "Y'ello, you may qualify for a loan of up to GHS 800.00. Dial the short code and choose Loans to check your limit.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  }
+]

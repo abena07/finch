@@ -1,0 +1,146 @@
+// Package dataset loads labelled alert samples.
+package dataset
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// Transaction is what a parser must produce. Nil means "not stated in the alert".
+type Transaction struct {
+	IsTransaction bool     `json:"is_transaction"`
+	Amount        *float64 `json:"amount"`
+	Currency      *string  `json:"currency"`
+	Direction     *string  `json:"direction"`
+	Counterparty  *string  `json:"counterparty"`
+	Date          *string  `json:"date"` // YYYY-MM-DD
+	BalanceAfter  *float64 `json:"balance_after"`
+}
+
+type Sample struct {
+	Text     string      `json:"text"`
+	Holdout  bool        `json:"holdout,omitempty"`
+	Expected Transaction `json:"expected"`
+
+	// Private samples come from testdata/private. They are always held out, so
+	// real data never reaches an LLM prompt.
+	Private bool `json:"-"`
+}
+
+type Bank struct {
+	Name    string
+	Samples []Sample
+}
+
+var bankName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
+// Banks lists the bank names found in dir and dir/private.
+func Banks(dir string) ([]string, error) {
+	seen := map[string]bool{}
+	for _, d := range []string{dir, filepath.Join(dir, "private")} {
+		entries, err := os.ReadDir(d)
+		if errors.Is(err, fs.ErrNotExist) && d != dir {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range entries {
+			name, ok := strings.CutSuffix(e.Name(), ".json")
+			if ok && !e.IsDir() && bankName.MatchString(name) {
+				seen[name] = true
+			}
+		}
+	}
+	names := make([]string, 0, len(seen))
+	for n := range seen {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names, nil
+}
+
+// Load reads a bank's public samples plus any private ones.
+func Load(dir, name string) (*Bank, error) {
+	if !bankName.MatchString(name) {
+		return nil, fmt.Errorf("invalid bank name %q", name)
+	}
+	b := &Bank{Name: name}
+	found := false
+	for _, private := range []bool{false, true} {
+		path := filepath.Join(dir, name+".json")
+		if private {
+			path = filepath.Join(dir, "private", name+".json")
+		}
+		samples, err := readFile(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		found = true
+		for _, s := range samples {
+			if private {
+				s.Private, s.Holdout = true, true
+			}
+			b.Samples = append(b.Samples, s)
+		}
+	}
+	if !found {
+		return nil, fmt.Errorf("no samples for bank %q in %s", name, dir)
+	}
+	return b, nil
+}
+
+func readFile(path string) ([]Sample, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	var samples []Sample
+	if err := dec.Decode(&samples); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("%s: trailing data", path)
+	}
+	for i, s := range samples {
+		if err := s.validate(); err != nil {
+			return nil, fmt.Errorf("%s: sample %d: %w", path, i, err)
+		}
+	}
+	return samples, nil
+}
+
+var isoDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+
+func (s Sample) validate() error {
+	e := s.Expected
+	switch {
+	case strings.TrimSpace(s.Text) == "":
+		return errors.New("empty text")
+	case !e.IsTransaction:
+		if e.Amount != nil || e.Currency != nil || e.Direction != nil || e.Counterparty != nil || e.Date != nil || e.BalanceAfter != nil {
+			return errors.New("non-transaction must have null fields")
+		}
+	case e.Amount == nil || e.Currency == nil || e.Direction == nil:
+		return errors.New("transaction needs amount, currency and direction")
+	case *e.Direction != "debit" && *e.Direction != "credit":
+		return fmt.Errorf("bad direction %q", *e.Direction)
+	case e.Date != nil && !isoDate.MatchString(*e.Date):
+		return fmt.Errorf("bad date %q", *e.Date)
+	}
+	return nil
+}

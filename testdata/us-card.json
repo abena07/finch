@@ -1,0 +1,187 @@
+[
+  {
+    "text": "Card alert: A $23.45 transaction was made at SAMPLE BURGERS #000 on Oct 2, 2026 with your card ending in 0000.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 23.45,
+      "currency": "USD",
+      "direction": "debit",
+      "counterparty": "SAMPLE BURGERS #000",
+      "date": "2026-10-02",
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Card alert: A $1,299.00 transaction was made at DEMO ELECTRONICS on Oct 3, 2026 with your card ending in 0000.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 1299,
+      "currency": "USD",
+      "direction": "debit",
+      "counterparty": "DEMO ELECTRONICS",
+      "date": "2026-10-03",
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Payment received: We posted your $500.00 payment on Oct 5, 2026 to your card ending in 0000. New balance: $822.45.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 500,
+      "currency": "USD",
+      "direction": "credit",
+      "counterparty": null,
+      "date": "2026-10-05",
+      "balance_after": 822.45
+    }
+  },
+  {
+    "text": "Refund posted: PLACEHOLDER OUTDOORS credited $64.10 to your card ending in 0000 on Oct 8, 2026.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 64.1,
+      "currency": "USD",
+      "direction": "credit",
+      "counterparty": "PLACEHOLDER OUTDOORS",
+      "date": "2026-10-08",
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Online purchase: $15.99 at TESTFLIX.EXAMPLE on Oct 9, 2026. Card ending in 0000. Not you? Reply NO.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 15.99,
+      "currency": "USD",
+      "direction": "debit",
+      "counterparty": "TESTFLIX.EXAMPLE",
+      "date": "2026-10-09",
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Gas station alert: $48.02 at MOCK FUEL 000 on Oct 12, 2026. Card ending in 0000.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 48.02,
+      "currency": "USD",
+      "direction": "debit",
+      "counterparty": "MOCK FUEL 000",
+      "date": "2026-10-12",
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Card alert: A EUR 35.00 transaction was made at FICTION HOTEL on Oct 15, 2026 with your card ending in 0000.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 35,
+      "currency": "EUR",
+      "direction": "debit",
+      "counterparty": "FICTION HOTEL",
+      "date": "2026-10-15",
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Cash advance: $100.00 at EXAMPLE BANK ATM on Oct 18, 2026. Card ending in 0000. Available credit: $3,900.00.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 100,
+      "currency": "USD",
+      "direction": "debit",
+      "counterparty": "EXAMPLE BANK ATM",
+      "date": "2026-10-18",
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Your one-time code is 000000. We will never call to ask for it.",
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Reminder: your minimum payment of $35.00 is due Oct 28, 2026. Your statement balance is $822.45.",
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Card alert: A $6.75 transaction was made at INVENTED DONUTS on Nov 1, 2026 with your card ending in 0000.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 6.75,
+      "currency": "USD",
+      "direction": "debit",
+      "counterparty": "INVENTED DONUTS",
+      "date": "2026-11-01",
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Payment received: We posted your $1,250.00 payment on Nov 3, 2026 to your card ending in 0000. New balance: $12.60.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 1250,
+      "currency": "USD",
+      "direction": "credit",
+      "counterparty": null,
+      "date": "2026-11-03",
+      "balance_after": 12.6
+    }
+  },
+  {
+    "text": "Online purchase: $210.00 at SAMPLE-AIR.EXAMPLE on Nov 5, 2026. Card ending in 0000. Not you? Reply NO.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 210,
+      "currency": "USD",
+      "direction": "debit",
+      "counterparty": "SAMPLE-AIR.EXAMPLE",
+      "date": "2026-11-05",
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Refund posted: DEMO ELECTRONICS credited $1,299.00 to your card ending in 0000 on Nov 7, 2026.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 1299,
+      "currency": "USD",
+      "direction": "credit",
+      "counterparty": "DEMO ELECTRONICS",
+      "date": "2026-11-07",
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Earn a $200 bonus when you spend $1,000 in 3 months. Tap to see if you prequalify.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  }
+]

@@ -1,0 +1,187 @@
+[
+  {
+    "text": "You spent £12.40 at Sample Coffee on 02 Oct 2026 with card ending 0000. Balance: £1,204.11",
+    "expected": {
+      "is_transaction": true,
+      "amount": 12.4,
+      "currency": "GBP",
+      "direction": "debit",
+      "counterparty": "Sample Coffee",
+      "date": "2026-10-02",
+      "balance_after": 1204.11
+    }
+  },
+  {
+    "text": "You spent £58.99 at Demo Grocers & Sons on 03 Oct 2026 with card ending 0000. Balance: £1,145.12",
+    "expected": {
+      "is_transaction": true,
+      "amount": 58.99,
+      "currency": "GBP",
+      "direction": "debit",
+      "counterparty": "Demo Grocers & Sons",
+      "date": "2026-10-03",
+      "balance_after": 1145.12
+    }
+  },
+  {
+    "text": "J TESTER paid you £200.00 on 05 Oct 2026. Ref: holiday. Balance: £1,345.12",
+    "expected": {
+      "is_transaction": true,
+      "amount": 200,
+      "currency": "GBP",
+      "direction": "credit",
+      "counterparty": "J TESTER",
+      "date": "2026-10-05",
+      "balance_after": 1345.12
+    }
+  },
+  {
+    "text": "You sent £75.50 to M Example on 06 Oct 2026. Ref: dinner. Balance: £1,269.62",
+    "expected": {
+      "is_transaction": true,
+      "amount": 75.5,
+      "currency": "GBP",
+      "direction": "debit",
+      "counterparty": "M Example",
+      "date": "2026-10-06",
+      "balance_after": 1269.62
+    }
+  },
+  {
+    "text": "Direct Debit: £42.00 to PLACEHOLDER ENERGY was taken on 10 Oct 2026. Balance: £1,227.62",
+    "expected": {
+      "is_transaction": true,
+      "amount": 42,
+      "currency": "GBP",
+      "direction": "debit",
+      "counterparty": "PLACEHOLDER ENERGY",
+      "date": "2026-10-10",
+      "balance_after": 1227.62
+    }
+  },
+  {
+    "text": "Cash withdrawal of £50 at Mock High Street ATM on 11 Oct 2026. Balance: £1,177.62",
+    "expected": {
+      "is_transaction": true,
+      "amount": 50,
+      "currency": "GBP",
+      "direction": "debit",
+      "counterparty": "Mock High Street ATM",
+      "date": "2026-10-11",
+      "balance_after": 1177.62
+    }
+  },
+  {
+    "text": "Refund: Fiction Shoes returned £34.95 on 14 Oct 2026. Balance: £1,212.57",
+    "expected": {
+      "is_transaction": true,
+      "amount": 34.95,
+      "currency": "GBP",
+      "direction": "credit",
+      "counterparty": "Fiction Shoes",
+      "date": "2026-10-14",
+      "balance_after": 1212.57
+    }
+  },
+  {
+    "text": "FICTION WIDGETS LTD paid you £2,150.00 on 28 Oct 2026. Ref: SALARY. Balance: £3,362.57",
+    "expected": {
+      "is_transaction": true,
+      "amount": 2150,
+      "currency": "GBP",
+      "direction": "credit",
+      "counterparty": "FICTION WIDGETS LTD",
+      "date": "2026-10-28",
+      "balance_after": 3362.57
+    }
+  },
+  {
+    "text": "Your passcode is 000000 to approve £58.99 at Demo Grocers & Sons. Never share this code, even with us.",
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Your balance is below £100. To change when we alert you, go to Settings in the app.",
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  },
+  {
+    "text": "You spent £7.25 at Invented Bakery on 01 Nov 2026 with card ending 0000. Balance: £3,355.32",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 7.25,
+      "currency": "GBP",
+      "direction": "debit",
+      "counterparty": "Invented Bakery",
+      "date": "2026-11-01",
+      "balance_after": 3355.32
+    }
+  },
+  {
+    "text": "You sent £1,000.00 to R Sample-Jones on 02 Nov 2026. Ref: rent. Balance: £2,355.32",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 1000,
+      "currency": "GBP",
+      "direction": "debit",
+      "counterparty": "R Sample-Jones",
+      "date": "2026-11-02",
+      "balance_after": 2355.32
+    }
+  },
+  {
+    "text": "Direct Debit: £15.99 to TESTNET BROADBAND was taken on 03 Nov 2026. Balance: £2,339.33",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 15.99,
+      "currency": "GBP",
+      "direction": "debit",
+      "counterparty": "TESTNET BROADBAND",
+      "date": "2026-11-03",
+      "balance_after": 2339.33
+    }
+  },
+  {
+    "text": "Refund: Demo Books returned £9.00 on 05 Nov 2026. Balance: £2,348.33",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 9,
+      "currency": "GBP",
+      "direction": "credit",
+      "counterparty": "Demo Books",
+      "date": "2026-11-05",
+      "balance_after": 2348.33
+    }
+  },
+  {
+    "text": "Switch a friend and you could both get £150. Offer ends 30 Nov 2026. See the app for terms.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  }
+]

@@ -1,0 +1,187 @@
+[
+  {
+    "text": "TST0000A01 Confirmed. Ksh500.00 sent to WANJIKU SAMPLE 0700***001 on 4/10/26 at 9:12 AM. New M-PESA balance is Ksh2,340.50. Transaction cost, Ksh7.00. Amount you can transact within the day is 499,500.00.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 500,
+      "currency": "KES",
+      "direction": "debit",
+      "counterparty": "WANJIKU SAMPLE",
+      "date": "2026-10-04",
+      "balance_after": 2340.5
+    }
+  },
+  {
+    "text": "TST0000A02 Confirmed. You have received Ksh3,000.00 from OTIENO TESTER 0700***002 on 5/10/26 at 1:45 PM. New M-PESA balance is Ksh5,340.50.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 3000,
+      "currency": "KES",
+      "direction": "credit",
+      "counterparty": "OTIENO TESTER",
+      "date": "2026-10-05",
+      "balance_after": 5340.5
+    }
+  },
+  {
+    "text": "TST0000A03 Confirmed. Ksh250.00 paid to DEMO GROCERS. on 5/10/26 at 6:03 PM. New M-PESA balance is Ksh5,090.50. Transaction cost, Ksh0.00. Amount you can transact within the day is 496,000.00.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 250,
+      "currency": "KES",
+      "direction": "debit",
+      "counterparty": "DEMO GROCERS",
+      "date": "2026-10-05",
+      "balance_after": 5090.5
+    }
+  },
+  {
+    "text": "TST0000A04 Confirmed. Ksh1,200.00 sent to SAMPLE POWER LTD for account 00000000 on 7/10/26 at 8:30 AM. New M-PESA balance is Ksh3,890.50. Transaction cost, Ksh0.00.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 1200,
+      "currency": "KES",
+      "direction": "debit",
+      "counterparty": "SAMPLE POWER LTD",
+      "date": "2026-10-07",
+      "balance_after": 3890.5
+    }
+  },
+  {
+    "text": "TST0000A05 Confirmed. on 8/10/26 at 11:20 AM Withdraw Ksh2,000.00 from 000000 - PLACEHOLDER AGENCIES New M-PESA balance is Ksh1,861.50. Transaction cost, Ksh29.00.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 2000,
+      "currency": "KES",
+      "direction": "debit",
+      "counterparty": "PLACEHOLDER AGENCIES",
+      "date": "2026-10-08",
+      "balance_after": 1861.5
+    }
+  },
+  {
+    "text": "TST0000A06 confirmed. You bought Ksh100.00 of airtime on 9/10/26 at 7:15 PM. New M-PESA balance is Ksh1,761.50. Transaction cost, Ksh0.00.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 100,
+      "currency": "KES",
+      "direction": "debit",
+      "counterparty": null,
+      "date": "2026-10-09",
+      "balance_after": 1761.5
+    }
+  },
+  {
+    "text": "TST0000A07 Confirmed. On 12/10/26 at 10:01 AM Give Ksh4,500.00 cash to MOCK SHOP New M-PESA balance is Ksh6,261.50.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 4500,
+      "currency": "KES",
+      "direction": "credit",
+      "counterparty": "MOCK SHOP",
+      "date": "2026-10-12",
+      "balance_after": 6261.5
+    }
+  },
+  {
+    "text": "TST0000A08 Confirmed. Ksh85.00 paid to FICTION CAFE. on 13/10/26 at 8:02 AM. New M-PESA balance is Ksh6,176.50. Transaction cost, Ksh0.00. Amount you can transact within the day is 499,915.00.",
+    "expected": {
+      "is_transaction": true,
+      "amount": 85,
+      "currency": "KES",
+      "direction": "debit",
+      "counterparty": "FICTION CAFE",
+      "date": "2026-10-13",
+      "balance_after": 6176.5
+    }
+  },
+  {
+    "text": "Your one time PIN is 000000. Never share it with anyone, including staff.",
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  },
+  {
+    "text": "Failed. You do not have enough money in your M-PESA account to send Ksh9,000.00. Your balance is Ksh6,176.50.",
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  },
+  {
+    "text": "TST0000A09 Confirmed. Ksh1,050.00 sent to KIPRONO EXAMPLE 0700***003 on 21/10/26 at 3:33 PM. New M-PESA balance is Ksh5,113.50. Transaction cost, Ksh13.00. Amount you can transact within the day is 498,950.00.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 1050,
+      "currency": "KES",
+      "direction": "debit",
+      "counterparty": "KIPRONO EXAMPLE",
+      "date": "2026-10-21",
+      "balance_after": 5113.5
+    }
+  },
+  {
+    "text": "TST0000A10 Confirmed. You have received Ksh12,750.00 from INVENTED PAYROLL 000000 on 30/10/26 at 12:00 PM. New M-PESA balance is Ksh17,863.50.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 12750,
+      "currency": "KES",
+      "direction": "credit",
+      "counterparty": "INVENTED PAYROLL",
+      "date": "2026-10-30",
+      "balance_after": 17863.5
+    }
+  },
+  {
+    "text": "TST0000A11 Confirmed. on 1/11/26 at 4:44 PM Withdraw Ksh5,000.00 from 000000 - TEST CORNER SHOP New M-PESA balance is Ksh12,796.50. Transaction cost, Ksh67.00.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 5000,
+      "currency": "KES",
+      "direction": "debit",
+      "counterparty": "TEST CORNER SHOP",
+      "date": "2026-11-01",
+      "balance_after": 12796.5
+    }
+  },
+  {
+    "text": "TST0000A12 confirmed. You bought Ksh50.00 of airtime on 2/11/26 at 6:50 AM. New M-PESA balance is Ksh12,746.50. Transaction cost, Ksh0.00.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 50,
+      "currency": "KES",
+      "direction": "debit",
+      "counterparty": null,
+      "date": "2026-11-02",
+      "balance_after": 12746.5
+    }
+  },
+  {
+    "text": "Enjoy 1GB for Ksh50 valid 24 hours! Dial the short code now to buy. Offer ends tonight.",
+    "holdout": true,
+    "expected": {
+      "is_transaction": false,
+      "amount": null,
+      "currency": null,
+      "direction": null,
+      "counterparty": null,
+      "date": null,
+      "balance_after": null
+    }
+  }
+]
