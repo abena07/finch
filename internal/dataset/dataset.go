@@ -70,6 +70,48 @@ func Banks(dir string) ([]string, error) {
 	return names, nil
 }
 
+// ValidName reports whether a name can be used for a bank.
+func ValidName(name string) bool { return len(name) <= 40 && bankName.MatchString(name) }
+
+// Exists reports whether a bank already has samples.
+func Exists(dir, name string) bool {
+	for _, p := range []string{filepath.Join(dir, name+".json"), filepath.Join(dir, "private", name+".json")} {
+		if _, err := os.Lstat(p); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// SavePrivate writes a new bank's samples to dir/private. It never replaces one.
+func SavePrivate(dir, name string, samples []Sample) error {
+	if !ValidName(name) || Exists(dir, name) {
+		return fmt.Errorf("cannot create bank %q", name)
+	}
+	data, err := json.MarshalIndent(samples, "", " ")
+	if err != nil {
+		return err
+	}
+	dir = filepath.Join(dir, "private")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".new-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := errors.Join(tmp.Sync(), tmp.Close()); err != nil {
+		return err
+	}
+	// Link fails if the bank appeared meanwhile.
+	return os.Link(tmp.Name(), filepath.Join(dir, name+".json"))
+}
+
 // Load reads a bank's public samples plus any private ones.
 func Load(dir, name string) (*Bank, error) {
 	if !bankName.MatchString(name) {
@@ -116,7 +158,7 @@ func readFile(path string) ([]Sample, error) {
 		return nil, fmt.Errorf("%s: trailing data", path)
 	}
 	for i, s := range samples {
-		if err := s.validate(); err != nil {
+		if err := s.Validate(); err != nil {
 			return nil, fmt.Errorf("%s: sample %d: %w", path, i, err)
 		}
 	}
@@ -128,7 +170,8 @@ var (
 	digits  = regexp.MustCompile(`^\d{2,4}$`)
 )
 
-func (s Sample) validate() error {
+// Validate checks that a sample is labelled sensibly.
+func (s Sample) Validate() error {
 	e := s.Expected
 	switch {
 	case strings.TrimSpace(s.Text) == "":

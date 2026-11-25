@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/abena07/finch/internal/alerts"
@@ -17,6 +18,7 @@ import (
 	"github.com/abena07/finch/internal/evolve"
 	"github.com/abena07/finch/internal/llm"
 	"github.com/abena07/finch/internal/store"
+	"github.com/abena07/finch/internal/teach"
 )
 
 //go:embed index.html
@@ -34,13 +36,15 @@ type Server struct {
 	Token  string                  // required for everything but the public page
 	Start  func(bank string) error // begins a run in the background
 	Alerts *alerts.Service
+	Teach  *teach.Service
 
 	// Idle closes a live stream after this long without events, so that an open
 	// tab cannot keep the Sprite awake. Default 5 minutes.
 	Idle time.Duration
 	Poll time.Duration // default 500ms
 
-	streams chan struct{}
+	streams  chan struct{}
+	drafting sync.Mutex
 }
 
 func (s *Server) Handler() http.Handler {
@@ -63,6 +67,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /alerts/{id}", s.private(s.getAlert))
 	mux.HandleFunc("PUT /alerts/{id}", s.private(s.moveAlert))
 	mux.HandleFunc("DELETE /alerts/{id}", s.private(s.deleteAlert))
+	mux.HandleFunc("GET /drafts", s.private(s.listDrafts))
+	mux.HandleFunc("POST /drafts", s.private(s.postDraft))
+	mux.HandleFunc("POST /drafts/{id}/approve", s.private(s.approveDraft))
+	mux.HandleFunc("DELETE /drafts/{id}", s.private(s.deleteDraft))
 	mux.HandleFunc("POST /suggest", s.private(s.suggest))
 	mux.HandleFunc("PUT /senders", s.private(s.putSender))
 	mux.HandleFunc("GET /accounts", s.private(s.accounts))

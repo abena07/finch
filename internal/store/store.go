@@ -60,7 +60,7 @@ func Open(path string) (*Store, error) {
 	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=journal_mode(WAL)&_pragma=synchronous(FULL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)")
 	if err == nil {
 		db.SetMaxOpenConns(1)
-		_, err = db.Exec(schema + alertSchema)
+		_, err = db.Exec(schema + alertSchema + draftSchema)
 	}
 	if err == nil {
 		err = errors.Join(addColumn(db, "generations", "decision", "TEXT"), addColumn(db, "alerts", "chosen", "TEXT NOT NULL DEFAULT ''"))
