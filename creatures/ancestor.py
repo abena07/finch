@@ -19,6 +19,7 @@ def parse(text):
         "counterparty": None,
         "date": None,
         "balance_after": None,
+        "account": None,
     }
     money = re.search(CURRENCY + r"\s?([\d,]+(?:\.\d+)?)", text)
     if not money:

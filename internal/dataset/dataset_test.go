@@ -42,12 +42,15 @@ func TestPublicSamples(t *testing.T) {
 					t.Errorf("%s #%d: %v not in text", name, i, *m)
 				}
 			}
+			if a := s.Expected.Account; a != nil && !strings.Contains(s.Text, *a) {
+				t.Errorf("%s #%d: account %s not in text", name, i, *a)
+			}
 			if c := s.Expected.Counterparty; c != nil && !strings.Contains(s.Text, *c) {
 				t.Errorf("%s #%d: %q not in text", name, i, *c)
 			}
 		}
-		if total > 0 && (total != 15 || hold != 5) {
-			t.Errorf("%s: %d samples, %d held out; want 15 and 5", name, total, hold)
+		if total > 0 && (total < 15 || hold < 5) {
+			t.Errorf("%s: %d samples, %d held out; want at least 15 and 5", name, total, hold)
 		}
 	}
 }

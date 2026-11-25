@@ -8,7 +8,8 @@
       "direction": "debit",
       "counterparty": "WANJIKU SAMPLE",
       "date": "2026-10-04",
-      "balance_after": 2340.5
+      "balance_after": 2340.5,
+      "account": null
     }
   },
   {
@@ -20,7 +21,8 @@
       "direction": "credit",
       "counterparty": "OTIENO TESTER",
       "date": "2026-10-05",
-      "balance_after": 5340.5
+      "balance_after": 5340.5,
+      "account": null
     }
   },
   {
@@ -32,7 +34,8 @@
       "direction": "debit",
       "counterparty": "DEMO GROCERS",
       "date": "2026-10-05",
-      "balance_after": 5090.5
+      "balance_after": 5090.5,
+      "account": null
     }
   },
   {
@@ -44,7 +47,8 @@
       "direction": "debit",
       "counterparty": "SAMPLE POWER LTD",
       "date": "2026-10-07",
-      "balance_after": 3890.5
+      "balance_after": 3890.5,
+      "account": null
     }
   },
   {
@@ -56,7 +60,8 @@
       "direction": "debit",
       "counterparty": "PLACEHOLDER AGENCIES",
       "date": "2026-10-08",
-      "balance_after": 1861.5
+      "balance_after": 1861.5,
+      "account": null
     }
   },
   {
@@ -68,7 +73,8 @@
       "direction": "debit",
       "counterparty": null,
       "date": "2026-10-09",
-      "balance_after": 1761.5
+      "balance_after": 1761.5,
+      "account": null
     }
   },
   {
@@ -80,7 +86,8 @@
       "direction": "credit",
       "counterparty": "MOCK SHOP",
       "date": "2026-10-12",
-      "balance_after": 6261.5
+      "balance_after": 6261.5,
+      "account": null
     }
   },
   {
@@ -92,7 +99,8 @@
       "direction": "debit",
       "counterparty": "FICTION CAFE",
       "date": "2026-10-13",
-      "balance_after": 6176.5
+      "balance_after": 6176.5,
+      "account": null
     }
   },
   {
@@ -104,7 +112,8 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
     }
   },
   {
@@ -116,7 +125,8 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
     }
   },
   {
@@ -129,7 +139,8 @@
       "direction": "debit",
       "counterparty": "KIPRONO EXAMPLE",
       "date": "2026-10-21",
-      "balance_after": 5113.5
+      "balance_after": 5113.5,
+      "account": null
     }
   },
   {
@@ -142,7 +153,8 @@
       "direction": "credit",
       "counterparty": "INVENTED PAYROLL",
       "date": "2026-10-30",
-      "balance_after": 17863.5
+      "balance_after": 17863.5,
+      "account": null
     }
   },
   {
@@ -155,7 +167,8 @@
       "direction": "debit",
       "counterparty": "TEST CORNER SHOP",
       "date": "2026-11-01",
-      "balance_after": 12796.5
+      "balance_after": 12796.5,
+      "account": null
     }
   },
   {
@@ -168,7 +181,8 @@
       "direction": "debit",
       "counterparty": null,
       "date": "2026-11-02",
-      "balance_after": 12746.5
+      "balance_after": 12746.5,
+      "account": null
     }
   },
   {
@@ -181,7 +195,8 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
     }
   }
 ]

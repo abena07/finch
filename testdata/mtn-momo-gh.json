@@ -8,7 +8,8 @@
       "direction": "credit",
       "counterparty": "AMA TESTER",
       "date": null,
-      "balance_after": 420.55
+      "balance_after": 420.55,
+      "account": null
     }
   },
   {
@@ -20,7 +21,8 @@
       "direction": "debit",
       "counterparty": "KOFI SAMPLE",
       "date": null,
-      "balance_after": 385.2
+      "balance_after": 385.2,
+      "account": null
     }
   },
   {
@@ -32,7 +34,8 @@
       "direction": "debit",
       "counterparty": "DEMO POWER PREPAID",
       "date": "2026-10-03",
-      "balance_after": 325.2
+      "balance_after": 325.2,
+      "account": null
     }
   },
   {
@@ -44,7 +47,8 @@
       "direction": "debit",
       "counterparty": "SAMPLE KIOSK VENTURES",
       "date": null,
-      "balance_after": 123.2
+      "balance_after": 123.2,
+      "account": null
     }
   },
   {
@@ -56,7 +60,8 @@
       "direction": "credit",
       "counterparty": "PLACEHOLDER ENTERPRISE",
       "date": null,
-      "balance_after": 623.2
+      "balance_after": 623.2,
+      "account": null
     }
   },
   {
@@ -68,7 +73,8 @@
       "direction": "debit",
       "counterparty": "YAA EXAMPLE",
       "date": null,
-      "balance_after": 2010.75
+      "balance_after": 2010.75,
+      "account": null
     }
   },
   {
@@ -80,7 +86,8 @@
       "direction": "debit",
       "counterparty": "TESTNET AIRTIME",
       "date": "2026-10-11",
-      "balance_after": 1990.75
+      "balance_after": 1990.75,
+      "account": null
     }
   },
   {
@@ -92,7 +99,8 @@
       "direction": "credit",
       "counterparty": "FICTION FOODS LTD",
       "date": null,
-      "balance_after": 4390.75
+      "balance_after": 4390.75,
+      "account": null
     }
   },
   {
@@ -104,7 +112,8 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
     }
   },
   {
@@ -116,7 +125,8 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
     }
   },
   {
@@ -129,7 +139,8 @@
       "direction": "credit",
       "counterparty": "KWESI MOCK",
       "date": null,
-      "balance_after": 4466
+      "balance_after": 4466,
+      "account": null
     }
   },
   {
@@ -142,7 +153,8 @@
       "direction": "debit",
       "counterparty": "DEMO SCHOOL FEES",
       "date": "2026-10-22",
-      "balance_after": 3366
+      "balance_after": 3366,
+      "account": null
     }
   },
   {
@@ -155,7 +167,8 @@
       "direction": "debit",
       "counterparty": "INVENTED MART",
       "date": null,
-      "balance_after": 3285.2
+      "balance_after": 3285.2,
+      "account": null
     }
   },
   {
@@ -168,7 +181,8 @@
       "direction": "debit",
       "counterparty": "ESI FAKE-NAME",
       "date": null,
-      "balance_after": 3273.08
+      "balance_after": 3273.08,
+      "account": null
     }
   },
   {
@@ -181,7 +195,8 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
     }
   }
 ]

@@ -1,6 +1,6 @@
 [
   {
-    "text": "Acct: ******0001\nAmt: NGN5,000.00 DR\nDesc: NIP TRF TO CHIDI SAMPLE\nDate: 02-OCT-2026 09:15\nAvail Bal: NGN45,320.10",
+    "text": "Acct: ******4827\nAmt: NGN5,000.00 DR\nDesc: NIP TRF TO CHIDI SAMPLE\nDate: 02-OCT-2026 09:15\nAvail Bal: NGN45,320.10",
     "expected": {
       "is_transaction": true,
       "amount": 5000,
@@ -8,11 +8,12 @@
       "direction": "debit",
       "counterparty": "CHIDI SAMPLE",
       "date": "2026-10-02",
-      "balance_after": 45320.1
+      "balance_after": 45320.1,
+      "account": "4827"
     }
   },
   {
-    "text": "Acct: ******0001\nAmt: NGN20,000.00 CR\nDesc: NIP TRF FROM NGOZI TESTER\nDate: 03-OCT-2026 14:02\nAvail Bal: NGN65,320.10",
+    "text": "Acct: ******1930\nAmt: NGN20,000.00 CR\nDesc: NIP TRF FROM NGOZI TESTER\nDate: 03-OCT-2026 14:02\nAvail Bal: NGN65,320.10",
     "expected": {
       "is_transaction": true,
       "amount": 20000,
@@ -20,11 +21,12 @@
       "direction": "credit",
       "counterparty": "NGOZI TESTER",
       "date": "2026-10-03",
-      "balance_after": 65320.1
+      "balance_after": 65320.1,
+      "account": "1930"
     }
   },
   {
-    "text": "Acct: ******0001\nAmt: NGN3,450.75 DR\nDesc: POS PURCHASE AT DEMO SUPERMARKET\nDate: 04-OCT-2026 18:20\nAvail Bal: NGN61,869.35",
+    "text": "Acct: ******4827\nAmt: NGN3,450.75 DR\nDesc: POS PURCHASE AT DEMO SUPERMARKET\nDate: 04-OCT-2026 18:20\nAvail Bal: NGN61,869.35",
     "expected": {
       "is_transaction": true,
       "amount": 3450.75,
@@ -32,11 +34,12 @@
       "direction": "debit",
       "counterparty": "DEMO SUPERMARKET",
       "date": "2026-10-04",
-      "balance_after": 61869.35
+      "balance_after": 61869.35,
+      "account": "4827"
     }
   },
   {
-    "text": "Acct: ******0001\nAmt: NGN10,000.00 DR\nDesc: ATM WDL SAMPLE STREET IKEJA\nDate: 06-OCT-2026 11:11\nAvail Bal: NGN51,869.35",
+    "text": "Acct: ******1930\nAmt: NGN10,000.00 DR\nDesc: ATM WDL SAMPLE STREET IKEJA\nDate: 06-OCT-2026 11:11\nAvail Bal: NGN51,869.35",
     "expected": {
       "is_transaction": true,
       "amount": 10000,
@@ -44,11 +47,12 @@
       "direction": "debit",
       "counterparty": "SAMPLE STREET IKEJA",
       "date": "2026-10-06",
-      "balance_after": 51869.35
+      "balance_after": 51869.35,
+      "account": "1930"
     }
   },
   {
-    "text": "Acct: ******0001\nAmt: NGN26.88 DR\nDesc: SMS CHARGE\nDate: 07-OCT-2026 00:01\nAvail Bal: NGN51,842.47",
+    "text": "Acct: ******4827\nAmt: NGN26.88 DR\nDesc: SMS CHARGE\nDate: 07-OCT-2026 00:01\nAvail Bal: NGN51,842.47",
     "expected": {
       "is_transaction": true,
       "amount": 26.88,
@@ -56,11 +60,12 @@
       "direction": "debit",
       "counterparty": null,
       "date": "2026-10-07",
-      "balance_after": 51842.47
+      "balance_after": 51842.47,
+      "account": "4827"
     }
   },
   {
-    "text": "Acct: ******0001\nAmt: NGN250,000.00 CR\nDesc: SALARY FROM FICTION SYSTEMS LTD\nDate: 25-OCT-2026 07:30\nAvail Bal: NGN301,842.47",
+    "text": "Acct: ******1930\nAmt: NGN250,000.00 CR\nDesc: SALARY FROM FICTION SYSTEMS LTD\nDate: 25-OCT-2026 07:30\nAvail Bal: NGN301,842.47",
     "expected": {
       "is_transaction": true,
       "amount": 250000,
@@ -68,11 +73,12 @@
       "direction": "credit",
       "counterparty": "FICTION SYSTEMS LTD",
       "date": "2026-10-25",
-      "balance_after": 301842.47
+      "balance_after": 301842.47,
+      "account": "1930"
     }
   },
   {
-    "text": "Acct: ******0001\nAmt: NGN7,200.00 DR\nDesc: WEB PURCHASE AT TESTFLIX ONLINE\nDate: 26-OCT-2026 21:45\nAvail Bal: NGN294,642.47",
+    "text": "Acct: ******4827\nAmt: NGN7,200.00 DR\nDesc: WEB PURCHASE AT TESTFLIX ONLINE\nDate: 26-OCT-2026 21:45\nAvail Bal: NGN294,642.47",
     "expected": {
       "is_transaction": true,
       "amount": 7200,
@@ -80,11 +86,12 @@
       "direction": "debit",
       "counterparty": "TESTFLIX ONLINE",
       "date": "2026-10-26",
-      "balance_after": 294642.47
+      "balance_after": 294642.47,
+      "account": "4827"
     }
   },
   {
-    "text": "Acct: ******0001\nAmt: NGN1,500.00 CR\nDesc: REVERSAL FROM DEMO SUPERMARKET\nDate: 27-OCT-2026 10:10\nAvail Bal: NGN296,142.47",
+    "text": "Acct: ******1930\nAmt: NGN1,500.00 CR\nDesc: REVERSAL FROM DEMO SUPERMARKET\nDate: 27-OCT-2026 10:10\nAvail Bal: NGN296,142.47",
     "expected": {
       "is_transaction": true,
       "amount": 1500,
@@ -92,7 +99,8 @@
       "direction": "credit",
       "counterparty": "DEMO SUPERMARKET",
       "date": "2026-10-27",
-      "balance_after": 296142.47
+      "balance_after": 296142.47,
+      "account": "1930"
     }
   },
   {
@@ -104,7 +112,8 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
     }
   },
   {
@@ -116,11 +125,12 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
     }
   },
   {
-    "text": "Acct: ******0001\nAmt: NGN15,000.00 DR\nDesc: NIP TRF TO BOLA EXAMPLE STORES\nDate: 01-NOV-2026 08:08\nAvail Bal: NGN281,142.47",
+    "text": "Acct: ******5163\nAmt: NGN15,000.00 DR\nDesc: NIP TRF TO BOLA EXAMPLE STORES\nDate: 01-NOV-2026 08:08\nAvail Bal: NGN281,142.47",
     "holdout": true,
     "expected": {
       "is_transaction": true,
@@ -129,11 +139,12 @@
       "direction": "debit",
       "counterparty": "BOLA EXAMPLE STORES",
       "date": "2026-11-01",
-      "balance_after": 281142.47
+      "balance_after": 281142.47,
+      "account": "5163"
     }
   },
   {
-    "text": "Acct: ******0001\nAmt: NGN8,900.00 CR\nDesc: NIP TRF FROM EMEKA MOCK\nDate: 02-NOV-2026 16:40\nAvail Bal: NGN290,042.47",
+    "text": "Acct: ******7704\nAmt: NGN8,900.00 CR\nDesc: NIP TRF FROM EMEKA MOCK\nDate: 02-NOV-2026 16:40\nAvail Bal: NGN290,042.47",
     "holdout": true,
     "expected": {
       "is_transaction": true,
@@ -142,11 +153,12 @@
       "direction": "credit",
       "counterparty": "EMEKA MOCK",
       "date": "2026-11-02",
-      "balance_after": 290042.47
+      "balance_after": 290042.47,
+      "account": "7704"
     }
   },
   {
-    "text": "Acct: ******0001\nAmt: NGN4,999.99 DR\nDesc: POS PURCHASE AT INVENTED PHARMACY\nDate: 03-NOV-2026 12:30\nAvail Bal: NGN285,042.48",
+    "text": "Acct: ******5163\nAmt: NGN4,999.99 DR\nDesc: POS PURCHASE AT INVENTED PHARMACY\nDate: 03-NOV-2026 12:30\nAvail Bal: NGN285,042.48",
     "holdout": true,
     "expected": {
       "is_transaction": true,
@@ -155,11 +167,12 @@
       "direction": "debit",
       "counterparty": "INVENTED PHARMACY",
       "date": "2026-11-03",
-      "balance_after": 285042.48
+      "balance_after": 285042.48,
+      "account": "5163"
     }
   },
   {
-    "text": "Acct: ******0001\nAmt: NGN50.00 DR\nDesc: STAMP DUTY CHARGE\nDate: 04-NOV-2026 00:05\nAvail Bal: NGN284,992.48",
+    "text": "Acct: ******7704\nAmt: NGN50.00 DR\nDesc: STAMP DUTY CHARGE\nDate: 04-NOV-2026 00:05\nAvail Bal: NGN284,992.48",
     "holdout": true,
     "expected": {
       "is_transaction": true,
@@ -168,7 +181,8 @@
       "direction": "debit",
       "counterparty": null,
       "date": "2026-11-04",
-      "balance_after": 284992.48
+      "balance_after": 284992.48,
+      "account": "7704"
     }
   },
   {
@@ -181,7 +195,8 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
     }
   }
 ]

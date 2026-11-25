@@ -1,6 +1,6 @@
 [
   {
-    "text": "You spent £12.40 at Sample Coffee on 02 Oct 2026 with card ending 0000. Balance: £1,204.11",
+    "text": "You spent £12.40 at Sample Coffee on 02 Oct 2026 with card ending 4827. Balance: £1,204.11",
     "expected": {
       "is_transaction": true,
       "amount": 12.4,
@@ -8,11 +8,12 @@
       "direction": "debit",
       "counterparty": "Sample Coffee",
       "date": "2026-10-02",
-      "balance_after": 1204.11
+      "balance_after": 1204.11,
+      "account": "4827"
     }
   },
   {
-    "text": "You spent £58.99 at Demo Grocers & Sons on 03 Oct 2026 with card ending 0000. Balance: £1,145.12",
+    "text": "You spent £58.99 at Demo Grocers & Sons on 03 Oct 2026 with card ending 1930. Balance: £1,145.12",
     "expected": {
       "is_transaction": true,
       "amount": 58.99,
@@ -20,7 +21,8 @@
       "direction": "debit",
       "counterparty": "Demo Grocers & Sons",
       "date": "2026-10-03",
-      "balance_after": 1145.12
+      "balance_after": 1145.12,
+      "account": "1930"
     }
   },
   {
@@ -32,7 +34,8 @@
       "direction": "credit",
       "counterparty": "J TESTER",
       "date": "2026-10-05",
-      "balance_after": 1345.12
+      "balance_after": 1345.12,
+      "account": null
     }
   },
   {
@@ -44,7 +47,8 @@
       "direction": "debit",
       "counterparty": "M Example",
       "date": "2026-10-06",
-      "balance_after": 1269.62
+      "balance_after": 1269.62,
+      "account": null
     }
   },
   {
@@ -56,7 +60,8 @@
       "direction": "debit",
       "counterparty": "PLACEHOLDER ENERGY",
       "date": "2026-10-10",
-      "balance_after": 1227.62
+      "balance_after": 1227.62,
+      "account": null
     }
   },
   {
@@ -68,7 +73,8 @@
       "direction": "debit",
       "counterparty": "Mock High Street ATM",
       "date": "2026-10-11",
-      "balance_after": 1177.62
+      "balance_after": 1177.62,
+      "account": null
     }
   },
   {
@@ -80,7 +86,8 @@
       "direction": "credit",
       "counterparty": "Fiction Shoes",
       "date": "2026-10-14",
-      "balance_after": 1212.57
+      "balance_after": 1212.57,
+      "account": null
     }
   },
   {
@@ -92,7 +99,8 @@
       "direction": "credit",
       "counterparty": "FICTION WIDGETS LTD",
       "date": "2026-10-28",
-      "balance_after": 3362.57
+      "balance_after": 3362.57,
+      "account": null
     }
   },
   {
@@ -104,7 +112,8 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
     }
   },
   {
@@ -116,11 +125,64 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
     }
   },
   {
-    "text": "You spent £7.25 at Invented Bakery on 01 Nov 2026 with card ending 0000. Balance: £3,355.32",
+    "text": "You moved £200.00 from Current ending 4827 to Savings ending 1930 on 07 Oct 2026. Current balance: £1,069.62",
+    "expected": {
+      "is_transaction": true,
+      "amount": 200,
+      "currency": "GBP",
+      "direction": "debit",
+      "counterparty": "Savings ending 1930",
+      "date": "2026-10-07",
+      "balance_after": 1069.62,
+      "account": "4827"
+    }
+  },
+  {
+    "text": "£200.00 arrived in Savings ending 1930 from Current ending 4827 on 07 Oct 2026. Savings balance: £3,200.00",
+    "expected": {
+      "is_transaction": true,
+      "amount": 200,
+      "currency": "GBP",
+      "direction": "credit",
+      "counterparty": "Current ending 4827",
+      "date": "2026-10-07",
+      "balance_after": 3200.0,
+      "account": "1930"
+    }
+  },
+  {
+    "text": "You moved £75.50 from Current ending 4827 to Savings ending 1930 on 20 Oct 2026. Current balance: £1,137.07",
+    "expected": {
+      "is_transaction": true,
+      "amount": 75.5,
+      "currency": "GBP",
+      "direction": "debit",
+      "counterparty": "Savings ending 1930",
+      "date": "2026-10-20",
+      "balance_after": 1137.07,
+      "account": "4827"
+    }
+  },
+  {
+    "text": "£75.50 arrived in Savings ending 1930 from Current ending 4827 on 20 Oct 2026. Savings balance: £3,275.50",
+    "expected": {
+      "is_transaction": true,
+      "amount": 75.5,
+      "currency": "GBP",
+      "direction": "credit",
+      "counterparty": "Current ending 4827",
+      "date": "2026-10-20",
+      "balance_after": 3275.5,
+      "account": "1930"
+    }
+  },
+  {
+    "text": "You spent £7.25 at Invented Bakery on 01 Nov 2026 with card ending 5163. Balance: £3,355.32",
     "holdout": true,
     "expected": {
       "is_transaction": true,
@@ -129,7 +191,8 @@
       "direction": "debit",
       "counterparty": "Invented Bakery",
       "date": "2026-11-01",
-      "balance_after": 3355.32
+      "balance_after": 3355.32,
+      "account": "5163"
     }
   },
   {
@@ -142,7 +205,8 @@
       "direction": "debit",
       "counterparty": "R Sample-Jones",
       "date": "2026-11-02",
-      "balance_after": 2355.32
+      "balance_after": 2355.32,
+      "account": null
     }
   },
   {
@@ -155,7 +219,8 @@
       "direction": "debit",
       "counterparty": "TESTNET BROADBAND",
       "date": "2026-11-03",
-      "balance_after": 2339.33
+      "balance_after": 2339.33,
+      "account": null
     }
   },
   {
@@ -168,7 +233,8 @@
       "direction": "credit",
       "counterparty": "Demo Books",
       "date": "2026-11-05",
-      "balance_after": 2348.33
+      "balance_after": 2348.33,
+      "account": null
     }
   },
   {
@@ -181,7 +247,36 @@
       "direction": null,
       "counterparty": null,
       "date": null,
-      "balance_after": null
+      "balance_after": null,
+      "account": null
+    }
+  },
+  {
+    "text": "You moved £310.00 from Current ending 5163 to Savings ending 7704 on 04 Nov 2026. Current balance: £2,029.33",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 310,
+      "currency": "GBP",
+      "direction": "debit",
+      "counterparty": "Savings ending 7704",
+      "date": "2026-11-04",
+      "balance_after": 2029.33,
+      "account": "5163"
+    }
+  },
+  {
+    "text": "£310.00 arrived in Savings ending 7704 from Current ending 5163 on 04 Nov 2026. Savings balance: £3,585.50",
+    "holdout": true,
+    "expected": {
+      "is_transaction": true,
+      "amount": 310,
+      "currency": "GBP",
+      "direction": "credit",
+      "counterparty": "Current ending 5163",
+      "date": "2026-11-04",
+      "balance_after": 3585.5,
+      "account": "7704"
     }
   }
 ]

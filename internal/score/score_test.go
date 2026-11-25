@@ -28,8 +28,9 @@ func TestScoreSample(t *testing.T) {
 	}{
 		{"perfect, spacing and case ignored", right, tx, 1, ""},
 		{"missing nullable key counts as null", `{"is_transaction":true,"amount":10.5,"currency":"USD","direction":"debit","counterparty":"demo shop","date":"2026-10-01"}`, tx, 1, ""},
-		{"one wrong", `{"is_transaction":true,"amount":11,"currency":"USD","direction":"debit","counterparty":"demo shop","date":"2026-10-01"}`, tx, 6.0 / 7, ""},
-		{"invented balance", `{"is_transaction":true,"amount":10.5,"currency":"USD","direction":"debit","counterparty":"demo shop","date":"2026-10-01","balance_after":1}`, tx, 6.0 / 7, ""},
+		{"one wrong", `{"is_transaction":true,"amount":11,"currency":"USD","direction":"debit","counterparty":"demo shop","date":"2026-10-01"}`, tx, 7.0 / 8, ""},
+		{"invented account", `{"is_transaction":true,"amount":10.5,"currency":"USD","direction":"debit","counterparty":"demo shop","date":"2026-10-01","account":"1234"}`, tx, 7.0 / 8, ""},
+		{"invented balance", `{"is_transaction":true,"amount":10.5,"currency":"USD","direction":"debit","counterparty":"demo shop","date":"2026-10-01","balance_after":1}`, tx, 7.0 / 8, ""},
 		{"wrong is_transaction scores nothing", `{"is_transaction":false}`, tx, 0, ""},
 		{"promo", `{"is_transaction":false}`, promo, 1, ""},
 		{"promo called a transaction", right, promo, 0, ""},
