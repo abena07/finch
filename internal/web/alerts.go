@@ -38,7 +38,11 @@ func (s *Server) private(h http.HandlerFunc) http.HandlerFunc {
 }
 
 func body(w http.ResponseWriter, r *http.Request, v any) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxAlert))
+	return bodyMax(w, r, v, maxAlert)
+}
+
+func bodyMax(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		reply(w, http.StatusBadRequest, map[string]string{"error": "expected a small json object"})

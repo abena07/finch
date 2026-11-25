@@ -15,6 +15,7 @@ import (
 	"github.com/abena07/finch/internal/dataset"
 	"github.com/abena07/finch/internal/evolve"
 	"github.com/abena07/finch/internal/store"
+	"github.com/abena07/finch/internal/teach"
 	"github.com/abena07/finch/internal/web"
 )
 
@@ -108,7 +109,7 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 		}
 	}
 
-	app := &web.Server{Store: st, Dir: *dir, Token: os.Getenv("FINCH_API_TOKEN"), Alerts: inbox, Start: func(b string) error { return start(b) }}
+	app := &web.Server{Store: st, Dir: *dir, Token: os.Getenv("FINCH_API_TOKEN"), Alerts: inbox, Teach: &teach.Service{Store: st, LLM: client, Alerts: inbox, Dir: *dir}, Start: func(b string) error { return start(b) }}
 	srv := &http.Server{Addr: *addr, Handler: app.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() {
 		<-ctx.Done()

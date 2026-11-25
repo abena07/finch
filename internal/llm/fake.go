@@ -2,6 +2,8 @@ package llm
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"hash/fnv"
 	"strings"
 )
@@ -76,6 +78,15 @@ func (Fake) Complete(_ context.Context, r Request) (Response, error) {
 			action = "stop"
 		}
 		res.Text = `{"action":"` + action + `","reason":"prepared reply","journal":"The population changed a little today. The fitter survived."}`
+	} else if r.Kind == "label" {
+		var out []string
+		for _, line := range strings.Split(between(r.Prompt, "<alerts>\n", "\n</alerts>"), "\n") {
+			var a struct{ Alert int64 }
+			if json.Unmarshal([]byte(line), &a) == nil {
+				out = append(out, fmt.Sprintf(`{"alert":%d,"expected":{"is_transaction":false}}`, a.Alert))
+			}
+		}
+		res.Text = "[" + strings.Join(out, ",") + "]"
 	} else {
 		code := between(r.Prompt, "<parser>\n", "\n</parser>")
 		h := fnv.New32a()

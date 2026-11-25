@@ -18,6 +18,7 @@ textarea { min-height:120px; resize:vertical }
 button { background:var(--good); border-color:var(--good); color:var(--bg); margin-top:14px; cursor:pointer } button:disabled { opacity:.5 }
 button.plain { width:auto; background:none; color:var(--dim); border-color:var(--line); padding:4px 10px }
 :focus-visible { outline:2px solid var(--good); outline-offset:2px }
+.tick { width:auto; margin-right:6px } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0 12px } .grid label { color:var(--dim); font-size:14px }
 .tools { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px } .tools select { width:auto; padding:4px 8px } .tools button { margin:0 }
 section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-top:14px; overflow-wrap:anywhere }
 dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 } dt { color:var(--dim) } dd { margin:0 }
@@ -35,6 +36,7 @@ dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 } dt {
 <button>read it</button>
 </form>
 <section id="out" role="status" hidden></section>
+<h2>teach a new bank</h2><div id="teach"></div>
 <h2>accounts</h2><div id="accounts"></div>
 <h2>recent</h2><div id="recent"></div>
 <p><button class="plain" id="forget" type="button">forget my token</button></p>
@@ -66,6 +68,7 @@ function facts(a) {
 async function refresh() {
   const [acc, list] = await Promise.all([call("GET", "/accounts"), call("GET", "/alerts")]);
   $("accounts").replaceChildren(...(acc.length ? acc.map(a => el("section", {}, el("strong", {}, a.bank + (a.account ? " · " + a.account : "")), el("div", {}, money(a.balance, a.currency) + (a.as_of ? ", as of " + a.as_of : "")), ...(a.warnings || []).map(w => el("div", { className: "bad" }, w)))) : [el("p", { className: "dim" }, "none yet")]));
+  await teach(list);
   $("recent").replaceChildren(...(list.length ? list.slice(-10).reverse().map(a => el("section", {}, el("p", { className: "dim" }, a.text || "original text deleted"), facts(a), tools(a))) : [el("p", { className: "dim" }, "none yet")]));
 }
 function tools(a) {
@@ -74,6 +77,55 @@ function tools(a) {
   const del = el("button", { type: "button", className: "plain", ariaLabel: "delete alert " + a.id }, "delete");
   del.onclick = () => { if (del.textContent === "delete") { del.textContent = "delete for good?"; return; } act(() => call("DELETE", "/alerts/" + a.id)); };
   return el("div", { className: "tools" }, a.text ? move : null, del);
+}
+const FIELDS = [["amount", "number"], ["currency", "text"], ["direction", "text"], ["counterparty", "text"], ["date", "text"], ["balance_after", "number"], ["account", "text"]];
+async function teach(list) {
+  const drafts = await call("GET", "/drafts");
+  const key = drafts.map(d => d.id).join();
+  if (drafts.length && $("teach").dataset.key === key) return; // keep edits in progress
+  $("teach").dataset.key = key;
+  if (drafts.length) return $("teach").replaceChildren(...drafts.map(review));
+  const waiting = list.filter(a => a.status === "unknown" && a.text && !a.bank);
+  if (waiting.length < 6) return $("teach").replaceChildren(el("p", { className: "dim" }, `needs at least 6 different texts from the same new bank. ${waiting.length} waiting. paste them with the bank set to "another bank".`));
+  const boxes = waiting.map(a => [el("input", { type: "checkbox", value: a.id, id: "w" + a.id }), a]);
+  const name = el("input", { placeholder: "name, such as my-bank", ariaLabel: "bank name", maxLength: 40 }), msg = el("p", { className: "bad" });
+  const go = el("button", { type: "button" }, "send these texts to claude to draft answers");
+  go.onclick = async () => {
+    go.disabled = true; msg.textContent = "";
+    try { await call("POST", "/drafts", { bank: name.value.trim(), alerts: boxes.filter(([b]) => b.checked).map(([b]) => +b.value) }); await refresh(); }
+    catch (err) { msg.textContent = err.message; go.disabled = false; }
+  };
+  $("teach").replaceChildren(el("section", {}, el("p", {}, "tick 6 to 30 texts from one bank. every third one is hidden for the surprise test."), ...boxes.map(([b, a]) => { const l = el("label", {}, b, " " + a.text); b.className = "tick"; return l; }), name, go, msg));
+}
+function review(d) {
+  const msg = el("p", { className: "bad" }), rows = d.samples.map((s, i) => {
+    const tx = el("input", { type: "checkbox", className: "tick", checked: s.expected.is_transaction }), inputs = {};
+    const grid = el("div", { className: "grid" }, ...FIELDS.map(([f, t]) => {
+      inputs[f] = el("input", { value: s.expected[f] ?? "", inputMode: t === "number" ? "decimal" : "text" });
+      const l = el("label", {}, f.replace("_", " "), inputs[f]);
+      if ((s.check || []).includes(f)) l.append(el("span", { className: "bad" }, "not in the text, please check"));
+      return l;
+    }));
+    const show = () => grid.hidden = !tx.checked; tx.onchange = show; show();
+    return { id: s.alert, tx, inputs, node: el("section", {}, el("p", { className: "dim" }, s.text), el("label", {}, tx, " this is a transaction"), grid, i % 3 === 2 ? el("p", { className: "dim" }, "hidden: claude will not see this one while evolving") : null) };
+  });
+  const ok = el("button", { type: "button" }, "answers are right, save and evolve"), no = el("button", { type: "button", className: "plain" }, "discard");
+  ok.onclick = async () => {
+    ok.disabled = true; msg.textContent = "";
+    const answers = {};
+    for (const r of rows) {
+      const e = { is_transaction: r.tx.checked };
+      for (const [f, t] of FIELDS) { const v = r.inputs[f].value.trim(); e[f] = !r.tx.checked || v === "" ? null : t === "number" ? Number(v.replace(/,/g, "")) : v; }
+      answers[r.id] = e;
+    }
+    try {
+      const { bank } = await call("POST", `/drafts/${d.id}/approve`, { answers });
+      try { await call("POST", "/evolve/" + bank); } catch (err) { $("out").hidden = false; $("out").replaceChildren("saved. evolving did not start: " + err.message); }
+      await open();
+    } catch (err) { msg.textContent = err.message; ok.disabled = false; }
+  };
+  no.onclick = () => act(() => call("DELETE", "/drafts/" + d.id));
+  return el("div", {}, el("p", {}, `check the answers for ${d.bank}. claude can be wrong.`), ...rows.map(r => r.node), msg, ok, no);
 }
 async function act(f) {
   try { await f(); for (let i = 0; i < 120; i++) { await refresh(); if (!(await call("GET", "/alerts?status=pending")).length) break; await new Promise(r => setTimeout(r, 1500)); } }
