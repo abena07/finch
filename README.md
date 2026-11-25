@@ -4,13 +4,42 @@ finch is a personal agent that learns to read your bank and mobile money alerts.
 
 **status:** early. the scorer and the evolution loop work, locally with a fake llm and on sprites with claude. there is a plain live page, and it can read forwarded alerts. the island view is still being built, see the [issues](../../issues).
 
-## how it will work
+## how it works
 
-1. a bank sends you an alert and your phone forwards it to finch
-2. if finch knows the bank, that bank's saved parser reads it, with no llm involved
-3. if not, finch evolves a new parser: test it, show an llm its mistakes, keep the best children, repeat
+```mermaid
+flowchart LR
+  phone["your phone"] -->|bank text| nature
 
-each parser is one small python file: alert text in, json out. a parser is scored on practice alerts (train), then checked on alerts the llm never saw (holdout).
+  subgraph sprites["fly.io sprites"]
+    nature["nature<br/>runs finch, keeps the results"]
+    creature["creature<br/>sealed box, no internet"]
+    nature -->|parser and texts| creature
+    creature -->|what it read| nature
+  end
+
+  nature -->|"parser and its mistakes"| gateway["sprites connector<br/>holds the key"]
+  gateway --> claude["claude"]
+  claude -->|new parsers| gateway
+  gateway --> nature
+  nature --> page["live page"]
+```
+
+each bank's parser evolves like this:
+
+```mermaid
+flowchart TD
+  ancestor["one simple ancestor"] --> score["score on practice texts"]
+  score --> good{"95% or better?"}
+  good -->|no| keep["keep the best two"]
+  keep --> choose["claude chooses: continue, branch, stop or ask"]
+  choose --> children["claude writes new children from the mistakes"]
+  children --> score
+  good -->|yes| hidden["check the score on hidden texts"]
+  hidden --> save["save the winner"]
+  save --> daily["it reads that bank's texts, with no llm"]
+```
+
+each parser is one small python file: alert text in, json out. hidden texts never reach claude and never decide who survives, so they show whether a parser learned the format or just memorized. runs also stop at a limit on generations, tokens and time.
 
 ## try the scorer
 
@@ -56,7 +85,14 @@ needs a sprite for finch (`finch-nature`), a creature sprite (`finch-creature-1`
 
 parsers written by claude only ever run in a creature. a run stops after 10 minutes (`-limit`), 8 generations or 200k tokens, and can be resumed.
 
-first run, november 24, before parsers read account numbers: on 15 made-up uk alerts, the ancestor scored 41% on the 10 practice alerts and 43% on the 5 held-out ones. after 2 generations of 2 children, the best parser scored 100% on both. it took 78 seconds and 23k tokens, about $0.008. five held-out alerts is a small test.
+real runs with claude haiku 5.5, on made-up uk alerts:
+
+| date | parsers read | practice | hidden | time | cost |
+|---|---|---|---|---|---|
+| november 24 | 7 fields | 41% to 100% (10 alerts) | 43% to 100% (5 alerts) | 78 s | $0.008 |
+| november 25 | 8 fields, with the account | 44% to 100% (14 alerts) | 45% to 100% (7 alerts) | 174 s | $0.018 |
+
+these are small tests on made-up alerts, and many hidden ones look like the practice ones.
 
 ## sample data
 
