@@ -77,7 +77,7 @@ func Evaluate(ctx context.Context, r runner.Runner, parser []byte, bank *dataset
 func scoreSample(s dataset.Sample, out runner.Output) SampleResult {
 	res := SampleResult{Sample: s, Failure: out.Failure}
 	if res.Failure == runner.OK {
-		got, err := parse(out.Stdout)
+		got, err := Parse(out.Stdout)
 		if errors.Is(err, errUnknown) {
 			res.Failure = Unknown
 		} else if err != nil {
@@ -107,8 +107,8 @@ func scoreSample(s dataset.Sample, out runner.Output) SampleResult {
 
 var errUnknown = errors.New("parser does not recognise the alert")
 
-// parse accepts exactly one JSON object with correctly typed fields.
-func parse(stdout []byte) (*dataset.Transaction, error) {
+// Parse accepts exactly one JSON object with correctly typed fields.
+func Parse(stdout []byte) (*dataset.Transaction, error) {
 	dec := json.NewDecoder(bytes.NewReader(stdout))
 	var raw struct {
 		Unknown       bool  `json:"unknown"`

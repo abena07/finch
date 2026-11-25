@@ -3,7 +3,6 @@
 package web
 
 import (
-	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -11,9 +10,9 @@ import (
 	"log"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
+	"github.com/abena07/finch/internal/alerts"
 	"github.com/abena07/finch/internal/dataset"
 	"github.com/abena07/finch/internal/evolve"
 	"github.com/abena07/finch/internal/llm"
@@ -27,10 +26,11 @@ var page []byte
 var ErrBusy = errors.New("another run is in progress")
 
 type Server struct {
-	Store *store.Store
-	Dir   string                  // sample directory
-	Token string                  // required for POST requests
-	Start func(bank string) error // begins a run in the background
+	Store  *store.Store
+	Dir    string                  // sample directory
+	Token  string                  // required for everything but the public page
+	Start  func(bank string) error // begins a run in the background
+	Alerts *alerts.Service
 
 	// Idle closes a live stream after this long without events, so that an open
 	// tab cannot keep the Sprite awake. Default 5 minutes.
@@ -53,7 +53,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/state", s.state)
 	mux.HandleFunc("GET /api/creatures/{id}", s.creature)
 	mux.HandleFunc("GET /events", s.events)
-	mux.HandleFunc("POST /evolve/{bank}", s.evolve)
+	mux.HandleFunc("POST /evolve/{bank}", s.private(s.evolve))
+	mux.HandleFunc("POST /alerts", s.private(s.postAlert))
+	mux.HandleFunc("GET /alerts", s.private(s.listAlerts))
+	mux.HandleFunc("GET /alerts/{id}", s.private(s.getAlert))
+	mux.HandleFunc("PUT /senders", s.private(s.putSender))
+	mux.HandleFunc("GET /accounts", s.private(s.accounts))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
@@ -84,6 +89,7 @@ type bankView struct {
 	Name    string    `json:"name"`
 	Train   int       `json:"train"`
 	Holdout int       `json:"holdout"`
+	Alerts  int       `json:"alerts"`
 	Runs    []runView `json:"runs"`
 }
 
@@ -145,6 +151,10 @@ func (s *Server) view() (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	counts, err := s.Store.AlertCounts()
+	if err != nil {
+		return nil, err
+	}
 	byBank := map[string][]runView{}
 	for _, r := range runs {
 		rv, err := s.run(r)
@@ -159,7 +169,7 @@ func (s *Server) view() (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		bv := bankView{Name: name, Runs: byBank[name]}
+		bv := bankView{Name: name, Alerts: counts[name], Runs: byBank[name]}
 		for _, sample := range b.Samples {
 			if sample.Holdout {
 				bv.Holdout++
@@ -169,7 +179,7 @@ func (s *Server) view() (any, error) {
 		}
 		banks = append(banks, bv)
 	}
-	return map[string]any{"seq": seq, "banks": banks}, nil
+	return map[string]any{"seq": seq, "banks": banks, "unknown_alerts": counts[""]}, nil
 }
 
 func (s *Server) run(r *store.Run) (runView, error) {
@@ -329,15 +339,6 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) evolve(w http.ResponseWriter, r *http.Request) {
-	if s.Token == "" {
-		reply(w, http.StatusServiceUnavailable, map[string]string{"error": "FINCH_API_TOKEN is not set"})
-		return
-	}
-	got, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !ok || subtle.ConstantTimeCompare([]byte(got), []byte(s.Token)) != 1 {
-		reply(w, http.StatusUnauthorized, map[string]string{"error": "missing or wrong token"})
-		return
-	}
 	bank := r.PathValue("bank")
 	if _, err := dataset.Load(s.Dir, bank); err != nil {
 		reply(w, http.StatusNotFound, map[string]string{"error": "no such bank"})

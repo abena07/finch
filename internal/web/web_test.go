@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/abena07/finch/internal/alerts"
 	"github.com/abena07/finch/internal/dataset"
 	"github.com/abena07/finch/internal/evolve"
 	"github.com/abena07/finch/internal/store"
@@ -61,6 +62,7 @@ func setup(t *testing.T) *fixture {
 	}
 	f.app = &Server{Store: st, Dir: dir, Token: "made-up", Poll: 5 * time.Millisecond, Idle: 200 * time.Millisecond,
 		Start: func(b string) error { f.started = append(f.started, b); return f.err }}
+	f.app.Alerts = alerts.New(st, nil, nil)
 	f.Server = httptest.NewServer(f.app.Handler())
 	t.Cleanup(func() { f.Close(); st.Close() })
 	return f
@@ -177,6 +179,50 @@ func TestEvolveNeedsToken(t *testing.T) {
 	f.app.Token = ""
 	if c := post("open-bank", "Bearer "); c != 503 {
 		t.Errorf("no token configured: %d", c)
+	}
+}
+
+func TestAlertEndpoints(t *testing.T) {
+	f := setup(t)
+	call := func(method, path, auth, in string) (int, string) {
+		req, _ := http.NewRequest(method, f.URL+path, strings.NewReader(in))
+		req.Header.Set("Authorization", auth)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(b)
+	}
+	for _, e := range [][2]string{{"POST", "/alerts"}, {"GET", "/alerts"}, {"GET", "/alerts/1"}, {"PUT", "/senders"}, {"GET", "/accounts"}} {
+		if c, _ := call(e[0], e[1], "Bearer wrong", "{}"); c != 401 {
+			t.Errorf("%v without token: %d", e, c)
+		}
+	}
+	const ok = "Bearer made-up"
+	for in, want := range map[string]int{`{"text":" "}`: 400, `nope`: 400, `{"text":"x","extra":1}`: 400,
+		`{"text":"` + strings.Repeat("x", 9000) + `"}`: 400, `{"text":"SECRETALERT","sender":" My  BANK "}`: 202} {
+		if c, b := call("POST", "/alerts", ok, in); c != want {
+			t.Errorf("%.30s: %d %s", in, c, b)
+		}
+	}
+	if _, b := call("POST", "/alerts", ok, `{"text":"SECRETALERT","sender":"my bank"}`); !strings.Contains(b, "duplicate") {
+		t.Errorf("repeat: %s", b)
+	}
+	if _, b := call("GET", "/alerts/1", ok, ""); !strings.Contains(b, "SECRETALERT") {
+		t.Error(b)
+	}
+	if c, _ := call("PUT", "/senders", ok, `{"sender":"my bank","bank":"no-bank"}`); c != 404 {
+		t.Errorf("unknown bank: %d", c)
+	}
+	if c, _ := call("PUT", "/senders", ok, `{"sender":"my bank","bank":"open-bank"}`); c != 200 {
+		t.Errorf("sender: %d", c)
+	}
+	for _, p := range []string{"/", "/api/state", "/events"} {
+		if _, b := f.get(t, p); strings.Contains(b, "SECRETALERT") || strings.Contains(b, "my bank") {
+			t.Errorf("%s leaks an alert", p)
+		}
 	}
 }
 
