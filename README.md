@@ -83,16 +83,23 @@ needs a sprite for finch (`finch-nature`), a creature sprite (`finch-creature-1`
 ./finch evolve -llm claude -creature finch-creature-1 -bank uk-bank
 ```
 
+to run it as a service that sleeps when idle, put the environment in `~/.finch/env` and use `deploy/run.sh`:
+
+```sh
+sprite-env services create finch --cmd /home/sprite/finch/run.sh --http-port 8080
+```
+
 parsers written by claude only ever run in a creature. a run stops after 10 minutes (`-limit`), 8 generations or 200k tokens, and can be resumed.
 
-real runs with claude haiku 5.5, on made-up uk alerts:
+real runs with claude haiku 5.5. the first two used made-up uk alerts:
 
 | date | parsers read | practice | hidden | time | cost |
 |---|---|---|---|---|---|
 | november 24 | 7 fields | 41% to 100% (10 alerts) | 43% to 100% (5 alerts) | 78 s | $0.008 |
 | november 25 | 8 fields, with the account | 44% to 100% (14 alerts) | 45% to 100% (7 alerts) | 174 s | $0.018 |
+| november 25 | 8 fields, rwandan mobile money, with names and ids replaced | 15% to 100% (20 alerts) | 20% to 100% (10 alerts) | 233 s | $0.018 |
 
-these are small tests on made-up alerts, and many hidden ones look like the practice ones.
+these are small tests, and the hidden alerts use the same layouts as the practice ones.
 
 ## sample data
 

@@ -84,6 +84,9 @@ func decideRequest(bank string, cfg Config, gen int, cs []*store.Creature) llm.R
 		fmt.Fprintf(&b, " %.1f%%", 100*bestUpTo(cs, g))
 	}
 	b.WriteString("\n")
+	if top := ranked(cs); len(top) > 0 {
+		fmt.Fprintf(&b, "Leading finch now, with ties going to the shorter parser: %d.\n", top[0].ID)
+	}
 	for _, c := range cs {
 		if c.Gen != gen && !c.Alive {
 			continue

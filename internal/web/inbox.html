@@ -46,7 +46,7 @@ function el(tag, props, ...kids) { const e = document.createElement(tag); Object
 const store = { get() { try { return sessionStorage.getItem("finch") || ""; } catch { return ""; } }, set(v) { try { v ? sessionStorage.setItem("finch", v) : sessionStorage.removeItem("finch"); } catch {} } };
 let token = store.get();
 async function call(method, path, data) {
-  const r = await fetch(path, { method, headers: { Authorization: "Bearer " + token }, body: data && JSON.stringify(data) });
+  const r = await fetch(path, { method, headers: { "X-Finch-Token": token }, body: data && JSON.stringify(data) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(d.error || "error " + r.status); e.status = r.status; throw e; }
   return d;
@@ -86,7 +86,7 @@ $("send").onsubmit = async e => {
     if (bank) await call("PUT", "/senders", { sender, bank });
     const sent = await call("POST", "/alerts", { sender, text: $("text").value });
     let a;
-    for (let i = 0; i < 60; i++) { // a sleeping sprite needs a few seconds
+    for (let i = 0; i < 120; i++) { // a sleeping sprite can take most of a minute
       a = await call("GET", "/alerts/" + sent.id);
       if (a.status !== "pending") break;
       await new Promise(r => setTimeout(r, 1000));

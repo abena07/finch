@@ -219,6 +219,19 @@ func TestAlertEndpoints(t *testing.T) {
 	if c, _ := call("PUT", "/senders", ok, `{"sender":"my bank","bank":"open-bank"}`); c != 200 {
 		t.Errorf("sender: %d", c)
 	}
+	for tok, want := range map[string]int{"made-up": 200, "wrong": 401} {
+		req, _ := http.NewRequest("GET", f.URL+"/alerts", nil)
+		req.Header.Set("X-Finch-Token", tok)
+		req.Header.Set("Authorization", "Bearer someone else's")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != want {
+			t.Errorf("own header %q: %d", tok, res.StatusCode)
+		}
+	}
 	for _, p := range []string{"/", "/inbox", "/api/state", "/events"} {
 		if _, b := f.get(t, p); strings.Contains(b, "SECRETALERT") || strings.Contains(b, "my bank") {
 			t.Errorf("%s leaks an alert", p)
