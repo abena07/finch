@@ -180,6 +180,20 @@ func TestEvolveNeedsToken(t *testing.T) {
 	}
 }
 
+func TestFakeRunsAreLabelled(t *testing.T) {
+	f := setup(t)
+	id, err := f.st.BeginCall(1, 1, 0, "mutate", 10, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.st.FinishCall(id, store.CallDone{Model: "fake", In: 1, Out: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, b := f.get(t, "/api/state"); strings.Count(b, `"fake":true`) != 1 {
+		t.Error(b)
+	}
+}
+
 func TestStateIsValid(t *testing.T) {
 	f := setup(t)
 	_, body := f.get(t, "/api/state")

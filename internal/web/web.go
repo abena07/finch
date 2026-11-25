@@ -93,6 +93,7 @@ type runView struct {
 	Reason      string         `json:"reason"`
 	Best        int64          `json:"best"`
 	Target      float64        `json:"target"`
+	Fake        bool           `json:"fake"` // used the fake llm, so its scores mean nothing
 	Tokens      int            `json:"tokens"`
 	CostUSD     float64        `json:"cost_usd"`
 	Generations []genView      `json:"generations"`
@@ -182,6 +183,7 @@ func (s *Server) run(r *store.Run) (runView, error) {
 		return rv, err
 	}
 	for _, u := range usage {
+		rv.Fake = rv.Fake || u.Model == "fake"
 		rv.Tokens += u.In + u.Out
 		rv.CostUSD += llm.CostUSD(u.Model, u.In, u.Out)
 	}
