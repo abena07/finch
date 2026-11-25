@@ -92,6 +92,14 @@ func (s *Service) drain(ctx context.Context) error {
 		}
 		defer release()
 	}
+	if r, ok := s.Runner.(interface{ Reset(context.Context) error }); ok {
+		// Clean up now, while awake, so the next alert is read sooner.
+		defer func() {
+			if err := r.Reset(ctx); err != nil {
+				log.Print("alerts: reset: ", err)
+			}
+		}()
+	}
 	for len(list) > 0 {
 		for _, a := range list {
 			if err := s.read(ctx, a); err != nil {
@@ -106,11 +114,15 @@ func (s *Service) drain(ctx context.Context) error {
 }
 
 func (s *Service) read(ctx context.Context, a *store.Alert) error {
-	bank, err := s.Store.SenderBank(a.Sender)
-	if err != nil {
-		return err
+	bank := a.Chosen
+	if bank == "" {
+		var err error
+		if bank, err = s.Store.SenderBank(a.Sender); err != nil {
+			return err
+		}
 	}
 	a.Bank = bank
+	var err error
 	var p *store.Creature
 	if bank != "" {
 		if p, err = s.Store.Parser(bank); err != nil {

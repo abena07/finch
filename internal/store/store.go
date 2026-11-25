@@ -63,7 +63,7 @@ func Open(path string) (*Store, error) {
 		_, err = db.Exec(schema + alertSchema)
 	}
 	if err == nil {
-		err = addDecisionColumn(db)
+		err = errors.Join(addColumn(db, "generations", "decision", "TEXT"), addColumn(db, "alerts", "chosen", "TEXT NOT NULL DEFAULT ''"))
 	}
 	if err != nil {
 		lock.Close()
@@ -72,13 +72,13 @@ func Open(path string) (*Store, error) {
 	return &Store{db, lock}, nil
 }
 
-// addDecisionColumn upgrades databases made before decisions existed.
-func addDecisionColumn(db *sql.DB) error {
+// addColumn upgrades databases made before a column existed.
+func addColumn(db *sql.DB, table, column, typ string) error {
 	var n int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('generations') WHERE name='decision'`).Scan(&n); err != nil || n > 0 {
+	if err := db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info(?) WHERE name=?`, table, column).Scan(&n); err != nil || n > 0 {
 		return err
 	}
-	_, err := db.Exec(`ALTER TABLE generations ADD COLUMN decision TEXT`)
+	_, err := db.Exec(`ALTER TABLE ` + table + ` ADD COLUMN ` + column + ` ` + typ)
 	return err
 }
 

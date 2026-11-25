@@ -61,6 +61,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /alerts", s.private(s.postAlert))
 	mux.HandleFunc("GET /alerts", s.private(s.listAlerts))
 	mux.HandleFunc("GET /alerts/{id}", s.private(s.getAlert))
+	mux.HandleFunc("PUT /alerts/{id}", s.private(s.moveAlert))
+	mux.HandleFunc("DELETE /alerts/{id}", s.private(s.deleteAlert))
+	mux.HandleFunc("POST /suggest", s.private(s.suggest))
 	mux.HandleFunc("PUT /senders", s.private(s.putSender))
 	mux.HandleFunc("GET /accounts", s.private(s.accounts))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -96,6 +99,7 @@ type bankView struct {
 	Train   int       `json:"train"`
 	Holdout int       `json:"holdout"`
 	Alerts  int       `json:"alerts"`
+	Ready   bool      `json:"ready"` // has a parser that reached its target
 	Runs    []runView `json:"runs"`
 }
 
@@ -176,6 +180,11 @@ func (s *Server) view() (any, error) {
 			return nil, err
 		}
 		bv := bankView{Name: name, Alerts: counts[name], Runs: byBank[name]}
+		p, err := s.Store.Parser(name)
+		if err != nil {
+			return nil, err
+		}
+		bv.Ready = p != nil
 		for _, sample := range b.Samples {
 			if sample.Holdout {
 				bv.Holdout++

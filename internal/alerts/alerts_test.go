@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -245,4 +246,67 @@ func TestTextsAreForgotten(t *testing.T) {
 	if a, _ := f.Store.Alert(1); a.Text != "" || a.Parsed == nil || a.Status != store.Parsed {
 		t.Errorf("%+v", a)
 	}
+}
+
+func TestMoveAndDelete(t *testing.T) {
+	f := setup(t)
+	f.learn(t, "b")
+	a := f.send(t, "stranger", tx("debit", 5, 10, "", "2026-11-01"))
+	if a.Status != store.Unknown {
+		t.Fatalf("%+v", a)
+	}
+	if ok, err := f.Store.SetAlertBank(a.ID, "b"); !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	// A result worked out before the move must not be saved.
+	a.Status, a.Bank = store.Parsed, "old"
+	if err := f.Store.FinishAlert(a); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := f.Store.Alert(a.ID); got.Status != store.Pending {
+		t.Fatalf("stale result saved: %+v", got)
+	}
+	_ = f.drain(context.Background())
+	if got, _ := f.Store.Alert(a.ID); got.Status != store.Parsed || got.Bank != "b" {
+		t.Fatalf("%+v", got)
+	}
+	if ok, _ := f.Store.DeleteAlert(a.ID); !ok {
+		t.Error("not deleted")
+	}
+	if ok, _ := f.Store.DeleteAlert(a.ID); ok {
+		t.Error("deleted twice")
+	}
+}
+
+func TestSuggest(t *testing.T) {
+	for text, want := range map[string]string{
+		"You spent £25.40 at Made Up Books on 25 Nov 2026 with card ending 9041. Balance: £487.30":                 "uk-bank",
+		"Acct: ******7781 Amt: NGN900.00 DR Desc: POS PURCHASE AT NEW PLACE Date: 01-DEC-2026 Avail Bal: NGN10.00": "ng-bank",
+		"see you at lunch tomorrow?": "",
+		"":                           "",
+	} {
+		// Only public samples, so the result does not depend on private files.
+		if got, err := Suggest(publicOnly(t), text); err != nil || got != want {
+			t.Errorf("%.40s: %q %v", text, got, err)
+		}
+	}
+}
+
+func publicOnly(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	files, err := filepath.Glob("../../testdata/*.json")
+	if err != nil || len(files) == 0 {
+		t.Fatal(files, err)
+	}
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, filepath.Base(f)), b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
 }
