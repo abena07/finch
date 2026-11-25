@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>finch inbox</title>
+<style>
+:root { --bg:#f7f5ef; --card:#fffdf8; --ink:#26302b; --dim:#68736c; --line:#ddd8ca; --good:#2f7d5b; --bad:#b4473a }
+@media (prefers-color-scheme: dark) { :root { --bg:#141a17; --card:#1c2420; --ink:#e6ebe7; --dim:#98a69e; --line:#313c36; --good:#5dbb8f; --bad:#e07b6d } }
+* { box-sizing:border-box } [hidden] { display:none !important }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif }
+main { max-width:640px; margin:0 auto; padding:24px 16px 64px }
+h1 { font-size:26px; margin:0 } h2 { font-size:18px; margin:28px 0 8px } a { color:var(--good) }
+.dim { color:var(--dim) } .bad { color:var(--bad) }
+label { display:block; margin:12px 0 4px }
+input, select, textarea, button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; width:100% }
+textarea { min-height:120px; resize:vertical }
+button { background:var(--good); border-color:var(--good); color:var(--bg); margin-top:14px; cursor:pointer } button:disabled { opacity:.5 }
+button.plain { width:auto; background:none; color:var(--dim); border-color:var(--line); padding:4px 10px }
+:focus-visible { outline:2px solid var(--good); outline-offset:2px }
+section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-top:14px; overflow-wrap:anywhere }
+dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 } dt { color:var(--dim) } dd { margin:0 }
+</style>
+</head>
+<body>
+<main>
+<h1>inbox</h1>
+<p class="dim">paste a bank text and see what finch reads. <a href="/">live page</a></p>
+<form id="login"><label for="token">your token</label><input id="token" type="password" autocomplete="off" required><button>open</button><p id="loginmsg" role="alert" class="bad"></p></form>
+<div id="app" hidden>
+<form id="send">
+<label for="bank">bank</label><select id="bank"></select>
+<label for="text">text</label><textarea id="text" maxlength="4000" required></textarea>
+<button>read it</button>
+</form>
+<section id="out" role="status" hidden></section>
+<h2>accounts</h2><div id="accounts"></div>
+<h2>recent</h2><div id="recent"></div>
+<p><button class="plain" id="forget" type="button">forget my token</button></p>
+</div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids) { const e = document.createElement(tag); Object.assign(e, props || {}); e.append(...kids.filter(x => x != null)); return e; }
+const store = { get() { try { return sessionStorage.getItem("finch") || ""; } catch { return ""; } }, set(v) { try { v ? sessionStorage.setItem("finch", v) : sessionStorage.removeItem("finch"); } catch {} } };
+let token = store.get();
+async function call(method, path, data) {
+  const r = await fetch(path, { method, headers: { Authorization: "Bearer " + token }, body: data && JSON.stringify(data) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d.error || "error " + r.status); e.status = r.status; throw e; }
+  return d;
+}
+const says = { pending: "waiting to be read", parsed: "read", not_transaction: "not a transaction", unknown: "no parser for this bank yet. it will be read once one evolves", unread: "the parser could not read this" };
+const money = (n, c) => n == null ? "unknown" : n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + c;
+function facts(a) {
+  const t = a.parsed, rows = [["status", says[a.status] || a.status]];
+  if (a.bank) rows.push(["bank", a.bank]);
+  if (t) rows.push(["amount", (t.direction === "credit" ? "+" : "-") + money(t.amount, t.currency)], ["name", t.counterparty || "not stated"], ["date", t.date + (a.assumed_date ? " (assumed, not in the text)" : "")],
+    ["balance after", t.balance_after == null ? "not stated" : money(t.balance_after, t.currency)], ["account", t.account || "not stated"]);
+  if (a.possible_repeat_of) rows.push(["note", "same text as alert " + a.possible_repeat_of + ", so it may be a repeat"]);
+  return el("dl", {}, ...rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
+}
+async function refresh() {
+  const [acc, list] = await Promise.all([call("GET", "/accounts"), call("GET", "/alerts")]);
+  $("accounts").replaceChildren(...(acc.length ? acc.map(a => el("section", {}, el("strong", {}, a.bank + (a.account ? " · " + a.account : "")), el("div", {}, money(a.balance, a.currency) + (a.as_of ? ", as of " + a.as_of : "")), ...(a.warnings || []).map(w => el("div", { className: "bad" }, w)))) : [el("p", { className: "dim" }, "none yet")]));
+  $("recent").replaceChildren(...(list.length ? list.slice(-10).reverse().map(a => el("section", {}, el("p", { className: "dim" }, a.text || "original text deleted"), facts(a))) : [el("p", { className: "dim" }, "none yet")]));
+}
+async function open() {
+  const [state] = await Promise.all([call("GET", "/api/state"), call("GET", "/accounts")]);
+  $("bank").replaceChildren(...state.banks.map(b => el("option", { value: b.name }, b.name)), el("option", { value: "" }, "another bank"));
+  $("login").hidden = true; $("app").hidden = false;
+  await refresh();
+}
+$("login").onsubmit = async e => {
+  e.preventDefault(); token = $("token").value.trim(); $("loginmsg").textContent = "";
+  try { await open(); store.set(token); $("token").value = ""; } catch (err) { token = ""; $("loginmsg").textContent = err.message; }
+};
+$("forget").onclick = () => { store.set(""); token = ""; location.reload(); };
+$("send").onsubmit = async e => {
+  e.preventDefault();
+  const button = e.submitter || $("send").querySelector("button"), out = $("out"), bank = $("bank").value;
+  button.disabled = true; out.hidden = false; out.replaceChildren("reading");
+  try {
+    const sender = bank ? "pasted " + bank : "pasted";
+    if (bank) await call("PUT", "/senders", { sender, bank });
+    const sent = await call("POST", "/alerts", { sender, text: $("text").value });
+    let a;
+    for (let i = 0; i < 60; i++) { // a sleeping sprite needs a few seconds
+      a = await call("GET", "/alerts/" + sent.id);
+      if (a.status !== "pending") break;
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    out.replaceChildren(...(sent.status === "duplicate" ? [el("p", {}, "you already sent this a moment ago. this is what finch read:")] : []), facts(a));
+    if (a.status !== "pending") $("text").value = "";
+    await refresh();
+  } catch (err) { out.replaceChildren(el("span", { className: "bad" }, err.message)); }
+  button.disabled = false;
+};
+if (token) open().catch(() => { store.set(""); token = ""; $("app").hidden = true; $("login").hidden = false; });
+</script>
+</body>
+</html>

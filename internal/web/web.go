@@ -22,6 +22,9 @@ import (
 //go:embed index.html
 var page []byte
 
+//go:embed inbox.html
+var inboxPage []byte
+
 // ErrBusy means another run is in progress.
 var ErrBusy = errors.New("another run is in progress")
 
@@ -49,7 +52,8 @@ func (s *Server) Handler() http.Handler {
 	}
 	s.streams = make(chan struct{}, 20)
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", s.index)
+	mux.HandleFunc("GET /{$}", html(page))
+	mux.HandleFunc("GET /inbox", html(inboxPage)) // holds no data: it asks for the token
 	mux.HandleFunc("GET /api/state", s.state)
 	mux.HandleFunc("GET /api/creatures/{id}", s.creature)
 	mux.HandleFunc("GET /events", s.events)
@@ -69,9 +73,11 @@ func (s *Server) Handler() http.Handler {
 	})
 }
 
-func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write(page)
+func html(b []byte) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(b)
+	}
 }
 
 func reply(w http.ResponseWriter, status int, v any) {
