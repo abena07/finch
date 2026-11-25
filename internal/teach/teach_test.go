@@ -178,3 +178,15 @@ func TestNameOverTwoLinesIsNotDoubted(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestNameOverTwoLinesKeepsItsSpace(t *testing.T) {
+	s, c, ids := setup(t, 6)
+	c.text = fmt.Sprintf(`[{"alert":%d,"expected":{"is_transaction":true,"counterparty":"corner bakery\nosu street"}}]`, ids[0])
+	d, err := s.Draft(context.Background(), "b", ids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := *items(t, d)[0].Expected.Counterparty; got != "corner bakery osu street" {
+		t.Errorf("%q", got)
+	}
+}

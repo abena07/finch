@@ -100,6 +100,10 @@ func (s *Service) Draft(ctx context.Context, bank string, ids []int64) (*store.D
 			if !it.Expected.IsTransaction {
 				it.Expected = dataset.Transaction{}
 			}
+			if c := it.Expected.Counterparty; c != nil {
+				one := strings.Join(strings.Fields(*c), " ") // names can span lines
+				it.Expected.Counterparty = &one
+			}
 			it.Check = doubts(it.Text, it.Expected)
 		}
 	}

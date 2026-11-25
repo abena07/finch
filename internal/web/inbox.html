@@ -105,7 +105,8 @@ function review(d) {
   const msg = el("p", { className: "bad" }), rows = d.samples.map((s, i) => {
     const tx = el("input", { type: "checkbox", className: "tick", checked: s.expected.is_transaction }), inputs = {};
     const grid = el("div", { className: "grid" }, ...FIELDS.map(([f, t]) => {
-      inputs[f] = el("input", { value: s.expected[f] ?? "", inputMode: t === "number" ? "decimal" : "text" });
+      inputs[f] = el("input", { value: String(s.expected[f] ?? "").replace(/\s+/g, " ").trim(), // inputs drop line breaks
+        inputMode: t === "number" ? "decimal" : "text" });
       const l = el("label", {}, f.replace("_", " "), inputs[f]);
       if ((s.check || []).includes(f)) l.append(el("span", { className: "bad" }, "not in the text, please check"));
       return l;
