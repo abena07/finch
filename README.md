@@ -2,7 +2,7 @@
 
 finch is a personal agent that learns to read your bank and mobile money alerts. like darwin's finches, every parser starts from one ancestor and adapts to its own bank.
 
-**status:** early. the scorer and the evolution loop work locally with a fake llm. the real llm, sprites and the live page are still being built, see the [issues](../../issues).
+**status:** early. the scorer and the evolution loop work, locally with a fake llm and on sprites with claude. alerts and the live page are still being built, see the [issues](../../issues).
 
 ## how it will work
 
@@ -31,6 +31,18 @@ go run ./cmd/finch evolve -bank us-card
 ```
 
 this uses a fake llm that adds prepared code, so it is free and safe to run locally. its scores say nothing about a real llm. after each generation the llm also chooses whether to continue, branch, stop or ask for more examples. stop it at any time and run it again to resume. state is kept in `finch.db`.
+
+## run it on sprites
+
+needs a sprite for finch (`finch-nature`), a creature sprite (`finch-creature-1`), an anthropic connector that only `finch-nature` may use, and a sprites token limited to the `finch-creature` prefix. see `.env.example`. on `finch-nature`:
+
+```sh
+./finch evolve -llm claude -creature finch-creature-1 -bank uk-bank
+```
+
+parsers written by claude only ever run in a creature. a run stops after 10 minutes (`-limit`), 8 generations or 200k tokens, and can be resumed.
+
+first run, november 24: on 15 made-up uk alerts, the ancestor scored 41% on the 10 practice alerts and 43% on the 5 held-out ones. after 2 generations of 2 children, the best parser scored 100% on both. it took 78 seconds and 23k tokens, about $0.008. five held-out alerts is a small test.
 
 ## sample data
 
