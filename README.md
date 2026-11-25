@@ -2,7 +2,7 @@
 
 finch is a personal agent that learns to read your bank and mobile money alerts. like darwin's finches, every parser starts from one ancestor and adapts to its own bank.
 
-**status:** early. the scorer and the evolution loop work, locally with a fake llm and on sprites with claude. alerts and the live page are still being built, see the [issues](../../issues).
+**status:** early. the scorer and the evolution loop work, locally with a fake llm and on sprites with claude. there is a plain live page. alerts and the island view are still being built, see the [issues](../../issues).
 
 ## how it will work
 
@@ -31,6 +31,16 @@ go run ./cmd/finch evolve -bank us-card
 ```
 
 this uses a fake llm that adds prepared code, so it is free and safe to run locally. its scores say nothing about a real llm. after each generation the llm also chooses whether to continue, branch, stop or ask for more examples. stop it at any time and run it again to resume. state is kept in `finch.db`.
+
+## see it live
+
+```sh
+export FINCH_API_TOKEN=$(openssl rand -hex 32)
+go run ./cmd/finch serve
+curl -X POST -H "Authorization: Bearer $FINCH_API_TOKEN" http://127.0.0.1:8080/evolve/us-card
+```
+
+open http://127.0.0.1:8080. the page shows scores, the family tree and the notebook, never alert text. code is hidden for banks with private samples. it disconnects after 5 quiet minutes so an open tab cannot keep a sprite awake. unfinished runs resume when the server starts.
 
 ## run it on sprites
 

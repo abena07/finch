@@ -1,0 +1,115 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"log"
+	"net/http"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/abena07/finch/internal/awake"
+	"github.com/abena07/finch/internal/dataset"
+	"github.com/abena07/finch/internal/evolve"
+	"github.com/abena07/finch/internal/store"
+	"github.com/abena07/finch/internal/web"
+)
+
+func serveCmd(ctx context.Context, args []string) (err error) {
+	cfg := evolve.DefaultConfig()
+	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
+	addr := fs.String("addr", "127.0.0.1:8080", "address to listen on")
+	dir := fs.String("testdata", "testdata", "sample directory")
+	ancestor := fs.String("ancestor", "creatures/ancestor.py", "starting parser")
+	path := fs.String("db", "finch.db", "database file")
+	model := fs.String("llm", "fake", "fake or claude")
+	creatureName := fs.String("creature", "", "creature sprite to run parsers in")
+	limit := fs.Duration("limit", 10*time.Minute, "time limit per run")
+	resume := fs.Bool("resume", true, "resume unfinished runs at startup")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	client, run, err := pick(*model, *creatureName, os.Getenv)
+	if err != nil {
+		return err
+	}
+	src, err := os.ReadFile(*ancestor)
+	if err != nil {
+		return err
+	}
+	st, err := store.Open(*path)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, st.Close()) }()
+
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	var work sync.WaitGroup
+	defer work.Wait() // runs end before the store closes
+	defer stop()
+
+	engine := &evolve.Engine{Store: st, Runner: run, LLM: client}
+	busy := make(chan struct{}, 1)
+	evolveBank := func(name string) {
+		bank, err := dataset.Load(*dir, name)
+		if err == nil {
+			ctx, cancel := context.WithTimeout(ctx, *limit)
+			defer cancel()
+			var release func()
+			if release, err = awake.Hold(ctx); err == nil {
+				defer release()
+				_, err = engine.Evolve(ctx, bank, cfg, string(src))
+			}
+		}
+		if err != nil {
+			log.Printf("evolve %s: %v", name, err)
+		}
+	}
+	start := func(names ...string) error {
+		select {
+		case busy <- struct{}{}:
+		default:
+			return web.ErrBusy
+		}
+		work.Go(func() {
+			defer func() { <-busy }()
+			for _, n := range names {
+				evolveBank(n)
+			}
+		})
+		return nil
+	}
+	if *resume {
+		runs, err := st.Runs()
+		if err != nil {
+			return err
+		}
+		var names []string
+		for _, r := range runs {
+			if r.Status == "running" {
+				names = append(names, r.Bank)
+			}
+		}
+		if len(names) > 0 {
+			log.Printf("resuming %v", names)
+			if err := start(names...); err != nil {
+				return err
+			}
+		}
+	}
+
+	app := &web.Server{Store: st, Dir: *dir, Token: os.Getenv("FINCH_API_TOKEN"), Start: func(b string) error { return start(b) }}
+	srv := &http.Server{Addr: *addr, Handler: app.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}
+	go func() {
+		<-ctx.Done()
+		srv.Close()
+	}()
+	log.Printf("finch is at http://%s", *addr)
+	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}

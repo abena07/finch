@@ -57,6 +57,16 @@ func (e *Engine) at(step string) error {
 	return nil
 }
 
+// SampleHash identifies a bank's samples. A run records it at the start.
+func SampleHash(bank *dataset.Bank) (string, error) {
+	raw, err := json.Marshal(bank.Samples)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:]), nil
+}
+
 // Evolve resumes the bank's unfinished run, or starts a new one. An error leaves
 // the run resumable.
 func (e *Engine) Evolve(ctx context.Context, bank *dataset.Bank, cfg Config, ancestor string) (*store.Run, error) {
@@ -75,12 +85,10 @@ func (e *Engine) Evolve(ctx context.Context, bank *dataset.Bank, cfg Config, anc
 	if e.Retry.Attempts == 0 {
 		e.Retry = retry.Policy{Attempts: 4, Base: time.Second, Max: 20 * time.Second}
 	}
-	raw, err := json.Marshal(bank.Samples)
+	samples, err := SampleHash(bank)
 	if err != nil {
 		return nil, err
 	}
-	sum := sha256.Sum256(raw)
-	samples := hex.EncodeToString(sum[:])
 
 	run, err := e.Store.Running(bank.Name)
 	if err != nil {
