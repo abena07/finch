@@ -219,7 +219,7 @@ func TestAlertEndpoints(t *testing.T) {
 	if c, _ := call("PUT", "/senders", ok, `{"sender":"my bank","bank":"open-bank"}`); c != 200 {
 		t.Errorf("sender: %d", c)
 	}
-	for _, p := range []string{"/", "/api/state", "/events"} {
+	for _, p := range []string{"/", "/inbox", "/api/state", "/events"} {
 		if _, b := f.get(t, p); strings.Contains(b, "SECRETALERT") || strings.Contains(b, "my bank") {
 			t.Errorf("%s leaks an alert", p)
 		}
