@@ -19,9 +19,9 @@ import (
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	cmds := map[string]func(context.Context, []string) error{"score": scoreCmd, "evolve": evolveCmd}
+	cmds := map[string]func(context.Context, []string) error{"score": scoreCmd, "evolve": evolveCmd, "serve": serveCmd}
 	if len(os.Args) < 2 || cmds[os.Args[1]] == nil {
-		fmt.Fprintln(os.Stderr, "usage: finch score|evolve [flags]")
+		fmt.Fprintln(os.Stderr, "usage: finch score|evolve|serve [flags]")
 		os.Exit(2)
 	}
 	if err := cmds[os.Args[1]](ctx, os.Args[2:]); err != nil && !errors.Is(err, flag.ErrHelp) {

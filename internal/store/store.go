@@ -135,6 +135,30 @@ func (s *Store) Run(id int64) (*Run, error) {
 	return scanRun(s.db.QueryRow(`SELECT `+runCols+` FROM runs WHERE id=?`, id))
 }
 
+// Runs returns every run, newest first.
+func (s *Store) Runs() ([]*Run, error) {
+	rows, err := s.db.Query(`SELECT ` + runCols + ` FROM runs ORDER BY id DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*Run
+	for rows.Next() {
+		var r Run
+		if err := rows.Scan(&r.ID, &r.Bank, &r.Status, &r.Reason, &r.Samples, &r.Config, &r.Best); err != nil {
+			return nil, err
+		}
+		out = append(out, &r)
+	}
+	return out, rows.Err()
+}
+
+// LastEvent returns the newest event number, or 0.
+func (s *Store) LastEvent() (seq int64, err error) {
+	err = s.db.QueryRow(`SELECT COALESCE(MAX(seq),0) FROM events`).Scan(&seq)
+	return
+}
+
 func (s *Store) StartRun(bank, samples string, config any, ancestor string) (*Run, error) {
 	cfg, err := json.Marshal(config)
 	if err != nil {

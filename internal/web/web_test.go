@@ -1,0 +1,200 @@
+package web
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/abena07/finch/internal/dataset"
+	"github.com/abena07/finch/internal/evolve"
+	"github.com/abena07/finch/internal/store"
+)
+
+const samples = `[{"text":"ALERTTEXT one","expected":{"is_transaction":false}},{"text":"ALERTTEXT two","holdout":true,"expected":{"is_transaction":false}}]`
+
+type fixture struct {
+	*httptest.Server
+	st      *store.Store
+	app     *Server
+	started []string
+	err     error
+}
+
+func setup(t *testing.T) *fixture {
+	t.Helper()
+	dir := t.TempDir()
+	for _, p := range []string{"open-bank.json", "private/secret-bank.json"} {
+		p = filepath.Join(dir, p)
+		if err := errors.Join(os.MkdirAll(filepath.Dir(p), 0o755), os.WriteFile(p, []byte(samples), 0o600)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st, err := store.Open(filepath.Join(t.TempDir(), "f.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &fixture{st: st}
+	for _, name := range []string{"open-bank", "secret-bank"} {
+		b, err := dataset.Load(dir, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		hash, _ := evolve.SampleHash(b)
+		run, err := st.StartRun(name, hash, evolve.DefaultConfig(), "CODE of "+name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cs, _ := st.Creatures(run.ID)
+		cs[0].Train, cs[0].Mistakes = 0.5, []store.Mistake{{Text: "ALERTTEXT one", Expected: []byte("{}")}}
+		if err := st.SaveScore(cs[0]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.app = &Server{Store: st, Dir: dir, Token: "made-up", Poll: 5 * time.Millisecond, Idle: 200 * time.Millisecond,
+		Start: func(b string) error { f.started = append(f.started, b); return f.err }}
+	f.Server = httptest.NewServer(f.app.Handler())
+	t.Cleanup(func() { f.Close(); st.Close() })
+	return f
+}
+
+func (f *fixture) get(t *testing.T, path string) (int, string) {
+	t.Helper()
+	res, err := http.Get(f.URL + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(b)
+}
+
+func TestNoAlertTextAnywhere(t *testing.T) {
+	f := setup(t)
+	for _, p := range []string{"/", "/api/state", "/api/creatures/1", "/api/creatures/2", "/events"} {
+		code, body := f.get(t, p)
+		if code != 200 || strings.Contains(body, "ALERTTEXT") {
+			t.Errorf("%s: %d, leaks alerts: %t", p, code, strings.Contains(body, "ALERTTEXT"))
+		}
+	}
+}
+
+func TestCodeOfPrivateBanksIsHidden(t *testing.T) {
+	f := setup(t)
+	if _, b := f.get(t, "/api/creatures/1"); !strings.Contains(b, "CODE of open-bank") {
+		t.Errorf("public code missing: %s", b)
+	}
+	if _, b := f.get(t, "/api/creatures/2"); strings.Contains(b, "CODE") || !strings.Contains(b, `"hidden":true`) {
+		t.Errorf("private code shown: %s", b)
+	}
+	// Once the private file is gone, the run no longer matches what is public.
+	if err := os.Rename(filepath.Join(f.app.Dir, "private/secret-bank.json"), filepath.Join(f.app.Dir, "private/x.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(f.app.Dir, "secret-bank.json"), []byte(`[{"text":"made up","expected":{"is_transaction":false}}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, b := f.get(t, "/api/creatures/2"); strings.Contains(b, "CODE") {
+		t.Errorf("private code shown after samples changed: %s", b)
+	}
+	if code, _ := f.get(t, "/api/creatures/99"); code != 404 {
+		t.Errorf("unknown finch: %d", code)
+	}
+}
+
+func TestEventsResumeThenGoIdle(t *testing.T) {
+	f := setup(t)
+	read := func(header, query string) (ids []string, idle bool) {
+		req, _ := http.NewRequestWithContext(context.Background(), "GET", f.URL+"/events"+query, nil)
+		if header != "" {
+			req.Header.Set("Last-Event-ID", header)
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		for sc := bufio.NewScanner(res.Body); sc.Scan(); {
+			if id, ok := strings.CutPrefix(sc.Text(), "id: "); ok {
+				ids = append(ids, id)
+			}
+			idle = idle || sc.Text() == "event: idle"
+		}
+		return
+	}
+	last, _ := f.st.LastEvent()
+	all, idle := read("", "")
+	if int64(len(all)) != last || !idle {
+		t.Errorf("%v of %d events, idle %t", all, last, idle)
+	}
+	// A reconnecting browser sends the header, which must win over the query.
+	if rest, _ := read("2", "?after=0"); int64(len(rest)) != last-2 || rest[0] != "3" {
+		t.Errorf("resumed with %v", rest)
+	}
+	if code, _ := f.get(t, "/events?after=x"); code != 400 {
+		t.Errorf("bad number: %d", code)
+	}
+}
+
+func TestEvolveNeedsToken(t *testing.T) {
+	f := setup(t)
+	post := func(bank, auth string) int {
+		req, _ := http.NewRequest("POST", f.URL+"/evolve/"+bank, nil)
+		req.Header.Set("Authorization", auth)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	for _, auth := range []string{"", "made-up", "Bearer wrong", "Bearer "} {
+		if c := post("open-bank", auth); c != 401 {
+			t.Errorf("%q: %d", auth, c)
+		}
+	}
+	if c := post("no-bank", "Bearer made-up"); c != 404 {
+		t.Errorf("unknown bank: %d", c)
+	}
+	if len(f.started) != 0 {
+		t.Fatal("started without permission")
+	}
+	if c := post("open-bank", "Bearer made-up"); c != 202 || len(f.started) != 1 {
+		t.Errorf("start: %d %v", c, f.started)
+	}
+	f.err = ErrBusy
+	if c := post("open-bank", "Bearer made-up"); c != 409 {
+		t.Errorf("busy: %d", c)
+	}
+	f.app.Token = ""
+	if c := post("open-bank", "Bearer "); c != 503 {
+		t.Errorf("no token configured: %d", c)
+	}
+}
+
+func TestStateIsValid(t *testing.T) {
+	f := setup(t)
+	_, body := f.get(t, "/api/state")
+	var v struct {
+		Seq   int64
+		Banks []struct {
+			Name           string
+			Train, Holdout int
+			Runs           []struct{ Creatures []struct{ Train float64 } }
+		}
+	}
+	if err := json.Unmarshal([]byte(body), &v); err != nil || v.Seq == 0 || len(v.Banks) != 2 {
+		t.Fatalf("%v %s", err, body)
+	}
+	if b := v.Banks[0]; b.Train != 1 || b.Holdout != 1 || b.Runs[0].Creatures[0].Train != 0.5 {
+		t.Errorf("%+v", b)
+	}
+}
