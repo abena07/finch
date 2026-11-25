@@ -330,6 +330,9 @@ func TestScientistSeesNoAlertsOrCode(t *testing.T) {
 		t.Fatal(err)
 	}
 	seen := 0
+	if last := l.reqs[len(l.reqs)-1]; !strings.Contains(last.Prompt, "Leading finch now") {
+		t.Error("the scientist must know who leads")
+	}
 	for _, r := range l.reqs {
 		if r.Kind != "decide" {
 			continue

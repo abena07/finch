@@ -20,7 +20,12 @@ func (s *Server) private(h http.HandlerFunc) http.HandlerFunc {
 			reply(w, http.StatusServiceUnavailable, map[string]string{"error": "FINCH_API_TOKEN is not set"})
 			return
 		}
+		// A private Sprite URL may use Authorization for itself, so there is a
+		// header of our own too.
 		got, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if own := r.Header.Get("X-Finch-Token"); own != "" {
+			got, ok = own, true
+		}
 		if !ok || subtle.ConstantTimeCompare([]byte(got), []byte(s.Token)) != 1 {
 			reply(w, http.StatusUnauthorized, map[string]string{"error": "missing or wrong token"})
 			return
