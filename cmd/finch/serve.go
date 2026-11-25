@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/abena07/finch/internal/alerts"
 	"github.com/abena07/finch/internal/awake"
 	"github.com/abena07/finch/internal/dataset"
 	"github.com/abena07/finch/internal/evolve"
@@ -52,6 +53,8 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 	defer stop()
 
 	engine := &evolve.Engine{Store: st, Runner: run, LLM: client}
+	inbox := alerts.New(st, run, awake.Hold)
+	work.Go(func() { inbox.Work(ctx) })
 	busy := make(chan struct{}, 1)
 	evolveBank := func(name string) {
 		bank, err := dataset.Load(*dir, name)
@@ -61,7 +64,11 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 			var release func()
 			if release, err = awake.Hold(ctx); err == nil {
 				defer release()
-				_, err = engine.Evolve(ctx, bank, cfg, string(src))
+				if _, err = engine.Evolve(ctx, bank, cfg, string(src)); err == nil {
+					if err = st.Requeue(name); err == nil {
+						inbox.Wake()
+					}
+				}
 			}
 		}
 		if err != nil {
@@ -101,7 +108,7 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 		}
 	}
 
-	app := &web.Server{Store: st, Dir: *dir, Token: os.Getenv("FINCH_API_TOKEN"), Start: func(b string) error { return start(b) }}
+	app := &web.Server{Store: st, Dir: *dir, Token: os.Getenv("FINCH_API_TOKEN"), Alerts: inbox, Start: func(b string) error { return start(b) }}
 	srv := &http.Server{Addr: *addr, Handler: app.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() {
 		<-ctx.Done()
