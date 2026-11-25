@@ -37,6 +37,7 @@ type Alert struct {
 	Parsed      json.RawMessage `json:"parsed,omitempty"`
 	AssumedDate bool            `json:"assumed_date"`
 	RepeatOf    int64           `json:"possible_repeat_of,omitempty"`
+	Chosen      string          `json:"-"` // a bank the owner picked for this alert
 	Tries       int             `json:"-"`
 }
 
@@ -76,12 +77,12 @@ func (s *Store) AddAlert(sender, text string, at time.Time) (a *Alert, duplicate
 	return a, duplicate, err
 }
 
-const alertCols = `id,received,sender,text,bank,status,COALESCE(creature,0),COALESCE(parsed,''),assumed_date,COALESCE(repeat_of,0),tries`
+const alertCols = `id,received,sender,text,bank,status,COALESCE(creature,0),COALESCE(parsed,''),assumed_date,COALESCE(repeat_of,0),tries,chosen`
 
 func scanAlert(scan func(...any) error) (*Alert, error) {
 	var a Alert
 	var parsed string
-	if err := scan(&a.ID, &a.Received, &a.Sender, &a.Text, &a.Bank, &a.Status, &a.Creature, &parsed, &a.AssumedDate, &a.RepeatOf, &a.Tries); err != nil {
+	if err := scan(&a.ID, &a.Received, &a.Sender, &a.Text, &a.Bank, &a.Status, &a.Creature, &parsed, &a.AssumedDate, &a.RepeatOf, &a.Tries, &a.Chosen); err != nil {
 		return nil, err
 	}
 	if parsed != "" {
@@ -134,8 +135,8 @@ func (s *Store) FinishAlert(a *Alert) error {
 		if a.Creature != 0 {
 			creature = a.Creature
 		}
-		res, err := tx.Exec(`UPDATE alerts SET bank=?,status=?,creature=?,parsed=?,assumed_date=? WHERE id=? AND status=?`,
-			a.Bank, a.Status, creature, parsed, a.AssumedDate, a.ID, Pending)
+		res, err := tx.Exec(`UPDATE alerts SET bank=?,status=?,creature=?,parsed=?,assumed_date=? WHERE id=? AND status=? AND chosen=?`,
+			a.Bank, a.Status, creature, parsed, a.AssumedDate, a.ID, Pending, a.Chosen)
 		if err != nil {
 			return err
 		}
@@ -146,20 +147,41 @@ func (s *Store) FinishAlert(a *Alert) error {
 	})
 }
 
+// SetAlertBank moves one alert to another bank and reads it again. It reports
+// whether there was an alert with text left to read.
+func (s *Store) SetAlertBank(id int64, bank string) (bool, error) {
+	res, err := s.db.Exec(`UPDATE alerts SET chosen=?,bank='',status=?,tries=0,parsed=NULL,creature=NULL,assumed_date=0 WHERE id=? AND text<>''`, bank, Pending, id)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
+// DeleteAlert removes one alert for good and reports whether it existed.
+func (s *Store) DeleteAlert(id int64) (bool, error) {
+	res, err := s.db.Exec(`DELETE FROM alerts WHERE id=?`, id)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
 // SetSender links a sender to a bank and puts its waiting alerts back in line.
 func (s *Store) SetSender(sender, bank string) error {
 	return s.tx(func(tx *sql.Tx) error {
 		if _, err := tx.Exec(`INSERT INTO senders(sender,bank) VALUES(?,?) ON CONFLICT(sender) DO UPDATE SET bank=excluded.bank`, sender, bank); err != nil {
 			return err
 		}
-		_, err := tx.Exec(`UPDATE alerts SET status=?,tries=0 WHERE sender=? AND status IN (?,?) AND text<>''`, Pending, sender, Unknown, Unread)
+		_, err := tx.Exec(`UPDATE alerts SET status=?,tries=0 WHERE sender=? AND status IN (?,?) AND text<>'' AND chosen=''`, Pending, sender, Unknown, Unread)
 		return err
 	})
 }
 
 // Requeue puts a bank's unread alerts back in line, after it gets a new parser.
 func (s *Store) Requeue(bank string) error {
-	_, err := s.db.Exec(`UPDATE alerts SET status=?,tries=0 WHERE text<>'' AND status IN (?,?) AND sender IN (SELECT sender FROM senders WHERE bank=?)`, Pending, Unknown, Unread, bank)
+	_, err := s.db.Exec(`UPDATE alerts SET status=?1,tries=0 WHERE text<>'' AND status IN (?2,?3) AND (chosen=?4 OR chosen='' AND sender IN (SELECT sender FROM senders WHERE bank=?4))`, Pending, Unknown, Unread, bank)
 	return err
 }
 

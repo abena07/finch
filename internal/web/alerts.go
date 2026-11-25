@@ -4,6 +4,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -12,6 +13,8 @@ import (
 )
 
 const maxAlert = 8 << 10
+
+var looksLikeToken = regexp.MustCompile(`^[A-Za-z0-9_./+=-]{32,}$`)
 
 // private wraps a handler that needs the API token.
 func (s *Server) private(h http.HandlerFunc) http.HandlerFunc {
@@ -53,6 +56,10 @@ func (s *Server) postAlert(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusBadRequest, map[string]string{"error": "text is empty"})
 		return
 	}
+	if strings.Contains(in.Text, s.Token) || looksLikeToken.MatchString(strings.TrimSpace(in.Text)) {
+		reply(w, http.StatusBadRequest, map[string]string{"error": "that looks like a token, not a bank text. it was not saved"})
+		return
+	}
 	a, dup, err := s.Alerts.Add(in.Sender, in.Text)
 	if err != nil {
 		fail(w, err)
@@ -90,6 +97,54 @@ func (s *Server) getAlert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply(w, http.StatusOK, a)
+}
+
+func (s *Server) moveAlert(w http.ResponseWriter, r *http.Request) {
+	var in struct{ Bank string }
+	if !body(w, r, &in) {
+		return
+	}
+	if _, err := dataset.Load(s.Dir, in.Bank); err != nil {
+		reply(w, http.StatusNotFound, map[string]string{"error": "no such bank"})
+		return
+	}
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	ok, err := s.Store.SetAlertBank(id, in.Bank)
+	switch {
+	case err != nil:
+		fail(w, err)
+	case !ok:
+		reply(w, http.StatusNotFound, map[string]string{"error": "no such alert, or its text was deleted"})
+	default:
+		s.Alerts.Wake()
+		reply(w, http.StatusOK, map[string]string{"status": "reading again"})
+	}
+}
+
+func (s *Server) deleteAlert(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	ok, err := s.Store.DeleteAlert(id)
+	switch {
+	case err != nil:
+		fail(w, err)
+	case !ok:
+		reply(w, http.StatusNotFound, map[string]string{"error": "no such alert"})
+	default:
+		reply(w, http.StatusOK, map[string]string{"status": "deleted"})
+	}
+}
+
+func (s *Server) suggest(w http.ResponseWriter, r *http.Request) {
+	var in struct{ Text string }
+	if !body(w, r, &in) {
+		return
+	}
+	bank, err := alerts.Suggest(s.Dir, in.Text)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	reply(w, http.StatusOK, map[string]string{"bank": bank})
 }
 
 func (s *Server) putSender(w http.ResponseWriter, r *http.Request) {

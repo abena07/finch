@@ -195,13 +195,14 @@ func TestAlertEndpoints(t *testing.T) {
 		b, _ := io.ReadAll(res.Body)
 		return res.StatusCode, string(b)
 	}
-	for _, e := range [][2]string{{"POST", "/alerts"}, {"GET", "/alerts"}, {"GET", "/alerts/1"}, {"PUT", "/senders"}, {"GET", "/accounts"}} {
+	for _, e := range [][2]string{{"POST", "/alerts"}, {"GET", "/alerts"}, {"GET", "/alerts/1"}, {"PUT", "/senders"}, {"GET", "/accounts"}, {"PUT", "/alerts/1"}, {"DELETE", "/alerts/1"}, {"POST", "/suggest"}} {
 		if c, _ := call(e[0], e[1], "Bearer wrong", "{}"); c != 401 {
 			t.Errorf("%v without token: %d", e, c)
 		}
 	}
 	const ok = "Bearer made-up"
 	for in, want := range map[string]int{`{"text":" "}`: 400, `nope`: 400, `{"text":"x","extra":1}`: 400,
+		`{"text":"made-up"}`: 400, `{"text":" 0123456789abcdef0123456789abcdef "}`: 400,
 		`{"text":"` + strings.Repeat("x", 9000) + `"}`: 400, `{"text":"SECRETALERT","sender":" My  BANK "}`: 202} {
 		if c, b := call("POST", "/alerts", ok, in); c != want {
 			t.Errorf("%.30s: %d %s", in, c, b)

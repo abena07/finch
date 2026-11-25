@@ -67,6 +67,36 @@ func TestRunIsCleanEveryTime(t *testing.T) {
 	}
 }
 
+func TestResetAheadOfTime(t *testing.T) {
+	f := &fake{reply: two, denied: true, base: "v2"}
+	r := &Runner{Machine: f}
+	run := func() {
+		t.Helper()
+		if _, err := r.Run(context.Background(), nil, []string{"a", "b"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run()
+	if err := r.Reset(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	run() // needs no second reset
+	run() // not reset since a parser ran
+	f.execErr = errors.New("gone")
+	_, _ = r.Run(context.Background(), nil, []string{"a", "b"})
+	f.execErr = nil
+	run() // a failed run leaves it dirty
+	if err := r.Reset(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	f.denied = false // someone opened the network: do not trust the reset
+	run()
+	want := []string{"restore v2", "clean", "run", "restore v2", "clean", "run", "restore v2", "clean", "run", "restore v2", "clean", "run", "restore v2", "clean", "run", "restore v2", "clean", "deny", "restore v2", "clean", "run"}
+	if !reflect.DeepEqual(f.log, want) {
+		t.Errorf("got  %v\nwant %v", f.log, want)
+	}
+}
+
 func TestFailsClosed(t *testing.T) {
 	f := &fake{denyFails: true, reply: two}
 	if _, err := (&Runner{Machine: f}).Run(context.Background(), nil, []string{"a", "b"}); err == nil || reflect.DeepEqual(f.log[len(f.log)-1], "run") {

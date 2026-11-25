@@ -18,6 +18,7 @@ textarea { min-height:120px; resize:vertical }
 button { background:var(--good); border-color:var(--good); color:var(--bg); margin-top:14px; cursor:pointer } button:disabled { opacity:.5 }
 button.plain { width:auto; background:none; color:var(--dim); border-color:var(--line); padding:4px 10px }
 :focus-visible { outline:2px solid var(--good); outline-offset:2px }
+.tools { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px } .tools select { width:auto; padding:4px 8px } .tools button { margin:0 }
 section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-top:14px; overflow-wrap:anywhere }
 dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 } dt { color:var(--dim) } dd { margin:0 }
 </style>
@@ -29,8 +30,8 @@ dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 } dt {
 <form id="login"><label for="token">your token</label><input id="token" type="password" autocomplete="off" required><button>open</button><p id="loginmsg" role="alert" class="bad"></p></form>
 <div id="app" hidden>
 <form id="send">
-<label for="bank">bank</label><select id="bank"></select>
-<label for="text">text</label><textarea id="text" maxlength="4000" required></textarea>
+<label for="text">text</label><textarea id="text" maxlength="4000" required placeholder="You spent £12.40 at Sample Coffee on 02 Oct 2026 with card ending 4827. Balance: £1,204.11"></textarea>
+<label for="bank">bank <span id="guess" class="dim"></span></label><select id="bank"></select>
 <button>read it</button>
 </form>
 <section id="out" role="status" hidden></section>
@@ -44,7 +45,8 @@ dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 } dt {
 const $ = id => document.getElementById(id);
 function el(tag, props, ...kids) { const e = document.createElement(tag); Object.assign(e, props || {}); e.append(...kids.filter(x => x != null)); return e; }
 const store = { get() { try { return sessionStorage.getItem("finch") || ""; } catch { return ""; } }, set(v) { try { v ? sessionStorage.setItem("finch", v) : sessionStorage.removeItem("finch"); } catch {} } };
-let token = store.get();
+let token = store.get(), banks = [], picked = false, guessing;
+const options = () => banks.map(b => el("option", { value: b.name }, b.name + (b.ready ? "" : " (no parser yet)")));
 async function call(method, path, data) {
   const r = await fetch(path, { method, headers: { "X-Finch-Token": token }, body: data && JSON.stringify(data) });
   const d = await r.json().catch(() => ({}));
@@ -64,11 +66,34 @@ function facts(a) {
 async function refresh() {
   const [acc, list] = await Promise.all([call("GET", "/accounts"), call("GET", "/alerts")]);
   $("accounts").replaceChildren(...(acc.length ? acc.map(a => el("section", {}, el("strong", {}, a.bank + (a.account ? " · " + a.account : "")), el("div", {}, money(a.balance, a.currency) + (a.as_of ? ", as of " + a.as_of : "")), ...(a.warnings || []).map(w => el("div", { className: "bad" }, w)))) : [el("p", { className: "dim" }, "none yet")]));
-  $("recent").replaceChildren(...(list.length ? list.slice(-10).reverse().map(a => el("section", {}, el("p", { className: "dim" }, a.text || "original text deleted"), facts(a))) : [el("p", { className: "dim" }, "none yet")]));
+  $("recent").replaceChildren(...(list.length ? list.slice(-10).reverse().map(a => el("section", {}, el("p", { className: "dim" }, a.text || "original text deleted"), facts(a), tools(a))) : [el("p", { className: "dim" }, "none yet")]));
+}
+function tools(a) {
+  const move = el("select", { ariaLabel: "move alert " + a.id + " to another bank" }, el("option", { value: "" }, "move to another bank"), ...options());
+  move.onchange = () => move.value && act(() => call("PUT", "/alerts/" + a.id, { bank: move.value }));
+  const del = el("button", { type: "button", className: "plain", ariaLabel: "delete alert " + a.id }, "delete");
+  del.onclick = () => { if (del.textContent === "delete") { del.textContent = "delete for good?"; return; } act(() => call("DELETE", "/alerts/" + a.id)); };
+  return el("div", { className: "tools" }, a.text ? move : null, del);
+}
+async function act(f) {
+  try { await f(); for (let i = 0; i < 120; i++) { await refresh(); if (!(await call("GET", "/alerts?status=pending")).length) break; await new Promise(r => setTimeout(r, 1500)); } }
+  catch (err) { $("out").hidden = false; $("out").replaceChildren(el("span", { className: "bad" }, err.message)); }
+}
+$("bank").onchange = () => { picked = true; $("guess").textContent = ""; };
+$("text").oninput = () => { clearTimeout(guessing); if (!picked) guessing = setTimeout(guess, 300); };
+async function guess() {
+  const text = $("text").value;
+  if (!text.trim() || picked) return;
+  try {
+    const { bank } = await call("POST", "/suggest", { text });
+    if (picked || text !== $("text").value) return;
+    $("bank").value = bank; $("guess").textContent = bank ? "guessed from the text" : "not recognised";
+  } catch {}
 }
 async function open() {
   const [state] = await Promise.all([call("GET", "/api/state"), call("GET", "/accounts")]);
-  $("bank").replaceChildren(...state.banks.map(b => el("option", { value: b.name }, b.name)), el("option", { value: "" }, "another bank"));
+  banks = [...state.banks].sort((a, b) => b.ready - a.ready || a.name.localeCompare(b.name));
+  $("bank").replaceChildren(...options(), el("option", { value: "" }, "another bank"));
   $("login").hidden = true; $("app").hidden = false;
   await refresh();
 }
@@ -79,6 +104,7 @@ $("login").onsubmit = async e => {
 $("forget").onclick = () => { store.set(""); token = ""; location.reload(); };
 $("send").onsubmit = async e => {
   e.preventDefault();
+  clearTimeout(guessing); if (!picked) await guess();
   const button = e.submitter || $("send").querySelector("button"), out = $("out"), bank = $("bank").value;
   button.disabled = true; out.hidden = false; out.replaceChildren("reading");
   try {
@@ -92,7 +118,7 @@ $("send").onsubmit = async e => {
       await new Promise(r => setTimeout(r, 1000));
     }
     out.replaceChildren(...(sent.status === "duplicate" ? [el("p", {}, "you already sent this a moment ago. this is what finch read:")] : []), facts(a));
-    if (a.status !== "pending") $("text").value = "";
+    if (a.status !== "pending") { $("text").value = ""; picked = false; $("guess").textContent = ""; }
     await refresh();
   } catch (err) { out.replaceChildren(el("span", { className: "bad" }, err.message)); }
   button.disabled = false;

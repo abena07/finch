@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"sync"
 	"time"
 
@@ -35,14 +36,15 @@ type Machine interface {
 }
 
 // Runner implements runner.Runner on one creature Sprite. Every Run starts from
-// the clean baseline. It fails closed: if the network is not blocked or the
+// the clean baseline, restored just before it or ahead of time by Reset. It fails closed: if the network is not blocked or the
 // sandbox check fails, nothing runs.
 type Runner struct {
 	Machine Machine
 	Timeout time.Duration // per text, default 5s
 
-	mu   sync.Mutex
-	base string
+	mu    sync.Mutex
+	base  string
+	clean bool // reset since the last parser ran, by this process
 }
 
 type job struct {
@@ -68,7 +70,7 @@ func (r *Runner) Run(ctx context.Context, parser []byte, texts []string) ([]runn
 	if len(texts) == 0 {
 		return nil, nil
 	}
-	if err := r.prepare(ctx); err != nil {
+	if err := r.prepare(ctx, true); err != nil {
 		return nil, fmt.Errorf("prepare creature: %w", err)
 	}
 	timeout := r.Timeout
@@ -79,6 +81,7 @@ func (r *Runner) Run(ctx context.Context, parser []byte, texts []string) ([]runn
 	if err != nil {
 		return nil, err
 	}
+	r.clean = false
 	// The sandbox limits each text. These outer limits cover the whole job, on
 	// the Sprite and here, because a command outlives a dropped connection.
 	limit := time.Duration(len(texts)+1)*(timeout+3*time.Second) + 30*time.Second
@@ -106,19 +109,38 @@ func (r *Runner) Run(ctx context.Context, parser []byte, texts []string) ([]runn
 	return outs, nil
 }
 
-// prepare blocks the network, makes the baseline once, and restores it.
-func (r *Runner) prepare(ctx context.Context) error {
+// Reset cleans the creature ahead of time, so the next Run starts sooner.
+func (r *Runner) Reset(ctx context.Context) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.prepare(ctx, false)
+}
+
+// prepare checks that the network is blocked and, unless this process has reset
+// the creature since a parser last ran, restores the clean baseline.
+func (r *Runner) prepare(ctx context.Context, timing bool) error {
+	start := time.Now()
+	was := r.clean
+	defer func() {
+		if timing {
+			log.Printf("creature: ready in %.1fs (already clean: %t)", time.Since(start).Seconds(), was)
+		}
+	}()
 	denied, err := r.Machine.NetworkDenied(ctx)
 	if err != nil {
 		return err
 	}
 	if !denied {
+		r.clean = false // something changed the policy, so trust nothing
 		if err := r.Machine.DenyNetwork(ctx); err != nil {
 			return err
 		}
 		if denied, err = r.Machine.NetworkDenied(ctx); err != nil || !denied {
 			return errors.Join(errors.New("network is not blocked"), err)
 		}
+	}
+	if r.clean && denied {
+		return nil
 	}
 	if r.base == "" {
 		if r.base, err = r.Machine.Checkpoint(ctx, baseline); err != nil {
@@ -137,6 +159,9 @@ func (r *Runner) prepare(ctx context.Context) error {
 		return err
 	}
 	// /tmp is a separate disk that a restore does not touch.
-	_, err = r.Machine.Exec(ctx, nil, "sudo", "-n", "find", "/tmp", "-mindepth", "1", "-delete")
-	return err
+	if _, err = r.Machine.Exec(ctx, nil, "sudo", "-n", "find", "/tmp", "-mindepth", "1", "-delete"); err != nil {
+		return err
+	}
+	r.clean = true
+	return nil
 }
