@@ -20,7 +20,8 @@ const (
 const mutateSystem = `You improve small Python parsers for bank and mobile money alerts.
 A parser reads one alert from stdin and prints one JSON object with these keys:
 is_transaction (bool), amount (number), currency (ISO code), direction ("debit" or "credit"),
-counterparty (string), date ("YYYY-MM-DD"), balance_after (number).
+counterparty (string), date ("YYYY-MM-DD"), balance_after (number),
+account (string: last 4 digits of the owner's own account or card, or fewer if fewer are shown).
 Use null for anything the alert does not state. One-time codes, promos and failed payments have
 is_transaction false and every other key null.
 If the alert fits no format you know, print {"unknown": true} instead of guessing.

@@ -41,6 +41,10 @@ var genes = []gene{
     if m:
         out["balance_after"] = float(m.group(1).replace(",", ""))
 `},
+	{"account", `    m = re.search(r"(?:Acct: \*+|ending(?: in)? |RWF transferred to .+? from \d*?)(\d{4})\b", text)
+    if m:
+        out["account"] = m.group(1)
+`},
 	{"credit", `    if re.search(r"received|paid you|credited|Refund|bank deposit| CR\n|Give Ksh|Cash In", text):
         out["direction"] = "credit"
 `},

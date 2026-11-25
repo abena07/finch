@@ -15,7 +15,7 @@ import (
 	"github.com/abena07/finch/internal/runner"
 )
 
-var Fields = []string{"is_transaction", "amount", "currency", "direction", "counterparty", "date", "balance_after"}
+var Fields = []string{"is_transaction", "amount", "currency", "direction", "counterparty", "date", "balance_after", "account"}
 
 // Unknown marks a parser that said it does not recognise the alert. It scores 0,
 // but is worth telling apart from a wrong answer.
@@ -146,6 +146,8 @@ func match(field string, got, want *dataset.Transaction) bool {
 		return sameText(got.Counterparty, want.Counterparty)
 	case "date":
 		return sameText(got.Date, want.Date)
+	case "account":
+		return sameText(got.Account, want.Account)
 	case "balance_after":
 		return sameMoney(got.BalanceAfter, want.BalanceAfter)
 	}

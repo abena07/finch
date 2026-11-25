@@ -24,6 +24,7 @@ type Transaction struct {
 	Counterparty  *string  `json:"counterparty"`
 	Date          *string  `json:"date"` // YYYY-MM-DD
 	BalanceAfter  *float64 `json:"balance_after"`
+	Account       *string  `json:"account"` // last 4 digits of the owner's account or card, or fewer if fewer are shown
 }
 
 type Sample struct {
@@ -122,7 +123,10 @@ func readFile(path string) ([]Sample, error) {
 	return samples, nil
 }
 
-var isoDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+var (
+	isoDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+	digits  = regexp.MustCompile(`^\d{2,4}$`)
+)
 
 func (s Sample) validate() error {
 	e := s.Expected
@@ -130,7 +134,7 @@ func (s Sample) validate() error {
 	case strings.TrimSpace(s.Text) == "":
 		return errors.New("empty text")
 	case !e.IsTransaction:
-		if e.Amount != nil || e.Currency != nil || e.Direction != nil || e.Counterparty != nil || e.Date != nil || e.BalanceAfter != nil {
+		if e.Amount != nil || e.Currency != nil || e.Direction != nil || e.Counterparty != nil || e.Date != nil || e.BalanceAfter != nil || e.Account != nil {
 			return errors.New("non-transaction must have null fields")
 		}
 	case e.Amount == nil || e.Currency == nil || e.Direction == nil:
@@ -139,6 +143,8 @@ func (s Sample) validate() error {
 		return fmt.Errorf("bad direction %q", *e.Direction)
 	case e.Date != nil && !isoDate.MatchString(*e.Date):
 		return fmt.Errorf("bad date %q", *e.Date)
+	case e.Account != nil && !digits.MatchString(*e.Account):
+		return fmt.Errorf("bad account %q", *e.Account)
 	}
 	return nil
 }

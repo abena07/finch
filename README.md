@@ -52,7 +52,7 @@ needs a sprite for finch (`finch-nature`), a creature sprite (`finch-creature-1`
 
 parsers written by claude only ever run in a creature. a run stops after 10 minutes (`-limit`), 8 generations or 200k tokens, and can be resumed.
 
-first run, november 24: on 15 made-up uk alerts, the ancestor scored 41% on the 10 practice alerts and 43% on the 5 held-out ones. after 2 generations of 2 children, the best parser scored 100% on both. it took 78 seconds and 23k tokens, about $0.008. five held-out alerts is a small test.
+first run, november 24, before parsers read account numbers: on 15 made-up uk alerts, the ancestor scored 41% on the 10 practice alerts and 43% on the 5 held-out ones. after 2 generations of 2 children, the best parser scored 100% on both. it took 78 seconds and 23k tokens, about $0.008. five held-out alerts is a small test.
 
 ## sample data
 
