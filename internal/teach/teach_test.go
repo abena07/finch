@@ -171,3 +171,10 @@ func TestAlertCannotCloseItsTag(t *testing.T) {
 		t.Error(c.last.Prompt)
 	}
 }
+
+func TestNameOverTwoLinesIsNotDoubted(t *testing.T) {
+	amount, name := 45.0, "corner bakery Osu street"
+	if got := doubts("Desc: corner bakery\nosu street\nAmt: GHS45.00 DR", dataset.Transaction{IsTransaction: true, Amount: &amount, Counterparty: &name}); len(got) != 0 {
+		t.Error(got)
+	}
+}

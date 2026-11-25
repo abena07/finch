@@ -115,6 +115,9 @@ func (s *Service) Draft(ctx context.Context, bank string, ids []int64) (*store.D
 
 var number = regexp.MustCompile(`\d[\d,]*(?:\.\d+)?`)
 
+// squash ignores case and line breaks, as scoring does.
+func squash(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+
 // doubts lists the answers that cannot be found in the text.
 func doubts(text string, t dataset.Transaction) (out []string) {
 	if !t.IsTransaction {
@@ -137,7 +140,7 @@ func doubts(text string, t dataset.Transaction) (out []string) {
 	if !has(t.BalanceAfter) {
 		out = append(out, "balance_after")
 	}
-	if t.Counterparty != nil && !strings.Contains(strings.ToLower(text), strings.ToLower(*t.Counterparty)) {
+	if t.Counterparty != nil && !strings.Contains(squash(text), squash(*t.Counterparty)) {
 		out = append(out, "counterparty")
 	}
 	if t.Account != nil && !strings.Contains(text, *t.Account) {

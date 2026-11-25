@@ -88,6 +88,10 @@ async function teach(list) {
   const waiting = list.filter(a => a.status === "unknown" && a.text && !a.bank);
   if (waiting.length < 6) return $("teach").replaceChildren(el("p", { className: "dim" }, `needs at least 6 different texts from the same new bank. ${waiting.length} waiting. paste them with the bank set to "another bank".`));
   const boxes = waiting.map(a => [el("input", { type: "checkbox", value: a.id, id: "w" + a.id }), a]);
+  const count = el("strong", {}), all = el("button", { type: "button", className: "plain" });
+  const tally = () => { const n = boxes.filter(([b]) => b.checked).length; count.textContent = `${n} of ${boxes.length} ticked`; all.textContent = n === boxes.length ? "untick all" : "tick all"; };
+  all.onclick = () => { const on = all.textContent === "tick all"; boxes.forEach(([b]) => b.checked = on); tally(); };
+  boxes.forEach(([b]) => b.onchange = tally); tally();
   const name = el("input", { placeholder: "name, such as my-bank", ariaLabel: "bank name", maxLength: 40 }), msg = el("p", { className: "bad" });
   const go = el("button", { type: "button" }, "send these texts to claude to draft answers");
   go.onclick = async () => {
@@ -95,7 +99,7 @@ async function teach(list) {
     try { await call("POST", "/drafts", { bank: name.value.trim(), alerts: boxes.filter(([b]) => b.checked).map(([b]) => +b.value) }); await refresh(); }
     catch (err) { msg.textContent = err.message; go.disabled = false; }
   };
-  $("teach").replaceChildren(el("section", {}, el("p", {}, "tick 6 to 30 texts from one bank. every third one is hidden for the surprise test."), ...boxes.map(([b, a]) => { const l = el("label", {}, b, " " + a.text); b.className = "tick"; return l; }), name, go, msg));
+  $("teach").replaceChildren(el("section", {}, el("p", {}, "tick texts from one bank: at least 6, at most 30. every third one is hidden for the surprise test."), el("p", {}, count, " ", all), ...boxes.map(([b, a]) => { const l = el("label", {}, b, " " + a.text); b.className = "tick"; return l; }), name, go, msg));
 }
 function review(d) {
   const msg = el("p", { className: "bad" }), rows = d.samples.map((s, i) => {
