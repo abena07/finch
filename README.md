@@ -6,6 +6,10 @@ claude writes small python parsers. each one is tested in a sealed sprite with n
 
 <!-- demo video: drag finch-demo.mp4 here when editing this file on github.com -->
 
+
+https://github.com/user-attachments/assets/2307d3f4-dfc6-42d4-a93c-4a02ecfba882
+
+
 the video is made from the real page's pixel art, plus two clips of the real app. its texts are made up. the music and sound were made for it.
 
 | part | runs on |
