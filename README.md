@@ -20,13 +20,18 @@ in ghana, my bank, my mobile money and my other bank all text me, and each write
 
 ## try it live
 
-open **https://finch-nature-yffy.sprites.app**. sprites sleep when nobody uses them, so the first request can take around 10 seconds.
+open **https://finch-nature-yffy.sprites.app**. it is a demo copy with made-up data. sprites sleep when nobody uses them, so the first request can take around 10 seconds.
 
 1. **the island view.** each island is a bank and each bird a parser. you should see 7 islands. `gh-bank` and `uk-bank` have crowned green birds and say `100% 100%`: practice texts, then hidden texts. the others show an egg and "not evolved yet".
 2. **click `gh-bank`.** this is a ghanaian bank taught from real texts with names and numbers changed. the party shows the two surviving finches, the quest log shows each step of the proof, and the field notebook is the naturalist's write-up of the run. its code is hidden, because its texts are private.
 3. **click `uk-bank`, then a bird.** this bank uses made-up texts, so you can read the python claude wrote and the diff from its parent.
 4. **open the table view** (the link under the title) for the same data as tables.
-5. **the inbox** (`/inbox`) is my personal inbox, so it asks for my token. the video shows it reading a text, the subscriptions and the bank-changed warning. to try it yourself, see [run your own copy](#run-your-own-copy).
+5. **open the inbox** (`/inbox`) and enter the demo token from the hacksgiving submission form. the live site is a demo copy with made-up texts, so paste anything. a "try it" box at the top has three buttons:
+   - **a normal bank text** fills the box. press "read it": finch reads it in a few seconds with no ai, and the balance under accounts follows on from the last one.
+   - **the bank changes its wording** sends 2 texts in a new style. a "bank changed?" warning appears with a re-learn button.
+   - **6 texts from a bank finch has never seen** puts them under "teach a new bank". tick them, name the bank and send them to claude. check its answers, then save and evolve: a new island appears on the island view and evolves over a few minutes.
+
+   subscriptions already shows a price that went up and a charge that came twice. claude use is capped each day, and reading texts never uses it.
 
 ## results
 
@@ -151,4 +156,4 @@ sprite-env services create finch --cmd /home/sprite/finch/run.sh --http-port 808
 - finch reads text alerts only, mostly in english.
 - the bank-changed check can be set off by promotions that quote an amount. it only suggests re-learning, it never changes a parser by itself.
 - subscriptions need 3 charges before they show up.
-- the inbox has one owner and one token.
+- the inbox has one owner and one token. the live demo shares one token between visitors, so you may see texts others pasted.
