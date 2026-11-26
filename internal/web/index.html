@@ -5,128 +5,170 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>finch</title>
 <style>
-:root { --bg:#f7f5ef; --card:#fffdf8; --ink:#26302b; --dim:#68736c; --line:#ddd8ca; --good:#2f7d5b; --mid:#b7791f; --bad:#b4473a; }
-@media (prefers-color-scheme: dark) { :root { --bg:#141a17; --card:#1c2420; --ink:#e6ebe7; --dim:#98a69e; --line:#313c36; --good:#5dbb8f; --mid:#dba54a; --bad:#e07b6d; } }
+:root { --sea:#cfe3e4; --sea2:#bcd6d8; --sand:#efe3c4; --land:#9fbf86; --land2:#86aa6f; --ink:#24302a; --dim:#5d6b63; --card:#fffdf7; --line:#d9d2bf; --good:#2f7d5b; --mid:#c08a2c; --bad:#b4473a }
+@media (prefers-color-scheme: dark) { :root { --sea:#13262a; --sea2:#183035; --sand:#5b5440; --land:#3e5a3b; --land2:#344d32; --ink:#e7ece8; --dim:#9aa9a0; --card:#1b2421; --line:#33403a; --good:#61bd8f; --mid:#d9a64c; --bad:#e07b6d } }
 * { box-sizing:border-box }
-body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,sans-serif }
-main { max-width:1000px; margin:0 auto; padding:24px 16px 64px }
-h1 { font-size:26px; margin:0 } h2 { font-size:19px; margin:32px 0 8px } h3 { font-size:15px; margin:20px 0 6px }
-p { margin:4px 0 } .dim { color:var(--dim) }
-section, .banks { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px; overflow-x:auto }
-table { border-collapse:collapse; width:100% } th,td { text-align:left; padding:5px 10px 5px 0; border-bottom:1px solid var(--line); white-space:nowrap }
-th { color:var(--dim); font-weight:500 } tr:last-child td { border:0 }
-td.n, th.n { text-align:right; font-variant-numeric:tabular-nums }
-button { font:inherit; color:inherit; background:none; border:1px solid var(--line); border-radius:6px; padding:2px 8px; cursor:pointer }
-button.on { border-color:var(--good); color:var(--good) }
-:focus-visible { outline:2px solid var(--good); outline-offset:2px }
-svg { display:block; max-width:none } svg text { fill:var(--ink); font:12px system-ui,sans-serif }
-svg .edge { stroke:var(--line); stroke-width:1.5; fill:none } svg .node { cursor:pointer } svg .dead { opacity:.45 }
-blockquote { margin:6px 0; padding-left:12px; border-left:3px solid var(--line); font-family:Georgia,serif; font-style:italic }
-pre { font:12px/1.5 ui-monospace,monospace; overflow:auto; max-height:480px; margin:8px 0 0 }
-.tag { border:1px solid var(--mid); color:var(--mid); border-radius:4px; padding:0 6px; margin-left:6px; font-size:12px }
-.dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 4px 0 6px }
-.legend { margin-bottom:8px }
-.add { color:var(--good) } .del { color:var(--bad) }
+body { margin:0; background:var(--sea); color:var(--ink); font:15px/1.5 system-ui,sans-serif }
+header { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; padding:16px 16px 0; max-width:1200px; margin:0 auto }
+h1 { margin:0; font:600 28px/1.1 Georgia,serif } header p { margin:0; color:var(--dim) } header a { color:var(--dim) }
+main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; max-width:1200px; margin:0 auto; padding:12px 16px 40px }
+@media (max-width:860px) { main { grid-template-columns:1fr } }
+#map { width:100%; height:auto; display:block; border-radius:16px; background:radial-gradient(circle at 30% 20%, var(--sea), var(--sea2)) }
+aside { display:flex; flex-direction:column; gap:12px; min-width:0 }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; overflow-wrap:anywhere }
+.card h2 { margin:0 0 6px; font:600 17px Georgia,serif } .dim { color:var(--dim) } .small { font-size:13px }
+.tag { border:1px solid var(--mid); color:var(--mid); border-radius:4px; padding:0 6px; font-size:12px; white-space:nowrap }
+ol.proof { list-style:none; margin:6px 0 0; padding:0 } ol.proof li { display:flex; gap:8px; padding:3px 0; color:var(--dim) }
+ol.proof li.done { color:var(--ink) } ol.proof li.now { color:var(--ink); font-weight:600 } ol.proof li.fail { color:var(--bad) }
+ol.proof .mark { width:18px; flex:none; text-align:center }
+blockquote { margin:4px 0; font:italic 15px/1.45 Georgia,serif }
+pre { font:12px/1.5 ui-monospace,monospace; overflow:auto; max-height:360px; margin:6px 0 0 } .add { color:var(--good) } .del { color:var(--bad) }
+.island { cursor:pointer } .island:focus-visible { outline:none } .island:focus-visible .shore { stroke:var(--ink); stroke-width:3 }
+.shore { fill:var(--sand) } .land { fill:var(--land) } .hill { fill:var(--land2) }
+.label { font:600 15px Georgia,serif; fill:var(--ink); text-anchor:middle } .sub { font:12px system-ui; fill:var(--dim); text-anchor:middle }
+.bird { cursor:pointer; transition:opacity .8s, transform .8s } .bird .body { stroke:var(--ink); stroke-width:1.2 } .bird .beak { fill:#e2b33c; stroke:var(--ink); stroke-width:1 }
+.bird.dead { opacity:.18 } .bird.picked .body { stroke-width:3 }
+.hatch { animation:hatch .9s ease-out } @keyframes hatch { from { transform:scale(0) } 60% { transform:scale(1.25) } to { transform:scale(1) } }
+.fall { animation:fall 1.4s ease-in forwards } @keyframes fall { to { transform:translateY(26px) rotate(80deg); opacity:.18 } }
+.thinking { animation:bob 1s ease-in-out infinite alternate } @keyframes bob { to { transform:translateY(-4px) } }
+.wave { fill:none; stroke:var(--card); stroke-opacity:.35; stroke-width:2; animation:drift 9s linear infinite } @keyframes drift { to { transform:translateX(-80px) } }
+.egg { fill:var(--card); stroke:var(--ink); stroke-width:1.2 }
+@media (prefers-reduced-motion: reduce) { .hatch, .fall, .thinking, .wave { animation:none } .bird { transition:none } }
 </style>
 </head>
 <body>
+<header><h1>finch</h1><p>one ancestor, a parser for every bank. <span id="live" role="status">connecting</span> · <a href="/table">table view</a></p></header>
 <main>
-<h1>finch</h1>
-<p class="dim">one ancestor, a parser for every bank. <span id="live" role="status">connecting</span> <button id="again" hidden>reconnect</button></p>
-<h2>banks</h2>
-<p class="dim">practice: messages a parser learns from. hidden: messages it never sees, to check it did not just memorize.</p>
-<div class="banks"><table><thead><tr><th>bank</th><th class="n">practice</th><th class="n">hidden</th><th>status</th><th class="n">best practice</th><th class="n">best hidden</th><th></th></tr></thead><tbody id="banks"></tbody></table></div>
-<div id="detail"></div>
+  <svg id="map" viewBox="0 0 1000 640" role="img" aria-label="islands, one per bank, with their finches"></svg>
+  <aside>
+    <section class="card" id="island"><h2>pick an island</h2><p class="dim">each island is a bank. each bird is a parser that reads that bank's texts. colour is accuracy, size is how much code it has.</p></section>
+    <section class="card"><h2>proof</h2><p class="dim small">no finch is trusted until it is tested in a sealed sprite, with no internet.</p><ol class="proof" id="proof"></ol></section>
+    <section class="card" id="finch" hidden></section>
+    <section class="card"><h2>field notebook</h2><div id="notes" class="dim">nothing written yet</div></section>
+  </aside>
 </main>
 <script>
 "use strict";
-const $ = id => document.getElementById(id), pct = x => (100 * x).toFixed(1) + "%";
-function el(tag, props, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props || {})) k in e ? e[k] = v : e.setAttribute(k, v);
-  e.append(...kids.filter(x => x != null)); return e;
-}
-function svg(tag, attrs, ...kids) {
-  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
-  e.append(...kids); return e;
-}
+const NS = "http://www.w3.org/2000/svg", $ = id => document.getElementById(id);
+const pct = x => (100 * x).toFixed(0) + "%";
+function el(tag, props, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(props || {})) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(x => x != null)); return e; }
+function sv(tag, attrs, ...kids) { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); e.append(...kids); return e; }
+function hash(s) { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+function rng(seed) { return () => (seed = Math.imul(seed ^ seed >>> 15, 2246822507) + 1 >>> 0, (seed >>> 8) / 16777216); }
 const colour = x => x >= .95 ? "var(--good)" : x >= .7 ? "var(--mid)" : "var(--bad)";
-const why = { target: "reached its target", generations: "reached the generation limit", budget: "reached the token budget", scientist_stop: "stopped by the scientist", needs_examples: "needs more examples", llm_unavailable: "the llm was unavailable", samples_changed: "samples changed" };
-let state = null, bankName = null, finch = null, source = null, timer = null;
+let state = null, picked = null, pickedFinch = null, seen = new Map(), source = null, timer = null;
 
-function best(run) {
-  const ok = (run.creatures || []).filter(c => c.status === "scored");
-  return ok.find(c => c.id === run.best) || ok.sort((a, b) => b.train - a.train)[0];
+// a blob island shape that is always the same for a bank
+function blob(cx, cy, r, seed, k) {
+  const R = rng(seed), n = 11, pts = [];
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, rr = r * k * (0.82 + R() * 0.3); pts.push([cx + Math.cos(a) * rr * 1.25, cy + Math.sin(a) * rr * 0.8]); }
+  let d = "";
+  for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; d += (i ? " Q" : "M" + ((pts[n - 1][0] + p[0]) / 2) + " " + ((pts[n - 1][1] + p[1]) / 2) + " Q") + p[0] + " " + p[1] + " " + m[0] + " " + m[1]; }
+  return d + "Z";
 }
-function status(run) { return !run ? "not evolved yet" : run.status === "running" ? "evolving" : (why[run.reason] || run.status); }
+function latest(b) { return (b.runs || [])[0]; }
+function leader(run) { const ok = (run.creatures || []).filter(c => c.status === "scored"); return ok.find(c => c.id === run.best) || ok.sort((a, b) => b.train - a.train)[0]; }
+function about(b) { const r = latest(b); return !r ? "not evolved yet" : r.status === "running" ? "evolving" : b.ready ? "learned" : "stopped short"; }
 
-function draw() {
-  const rows = state.banks.map(b => {
-    const run = (b.runs || [])[0], top = run && best(run);
-    return el("tr", {}, el("td", {}, b.name), el("td", { className: "n" }, String(b.train)), el("td", { className: "n" }, String(b.holdout)),
-      el("td", {}, status(run), run && run.fake ? el("span", { className: "tag" }, "fake llm") : null), el("td", { className: "n" }, top ? pct(top.train) : "-"), el("td", { className: "n" }, top ? pct(top.holdout) : "-"),
-      el("td", {}, run ? el("button", { className: b.name === bankName ? "on" : "", ariaLabel: "open " + b.name, onclick: () => { bankName = b.name; finch = null; draw(); } }, "open") : null));
+function bird(c, x, y, run, fresh) {
+  const R = rng(hash(c.id)), s = 0.75 + Math.min(1, c.size / 6000) * 0.6, beak = 6 + Math.floor(R() * 3) * 3, flip = R() < 0.5 ? -1 : 1;
+  const scored = c.status === "scored", fill = scored ? colour(c.train) : c.status === "stillborn" ? "var(--line)" : "var(--card)";
+  const g = sv("g", { class: "bird", tabindex: 0, role: "button", "aria-label": `finch ${c.id}, ` + (scored ? `${pct(c.train)} on practice texts` : c.status === "hatched" ? "being tested" : "did not hatch") + (c.alive ? "" : ", died") });
+  const inner = sv("g", { transform: `translate(${x} ${y}) scale(${flip * s} ${s})` });
+  if (c.status === "hatched") inner.append(sv("ellipse", { class: "egg", rx: 9, ry: 12 }));
+  else inner.append(
+    sv("path", { class: "body", fill, d: "M-12 2 C-12 -10 6 -12 10 -4 C13 2 8 10 -2 10 C-8 10 -12 7 -12 2 Z" }),
+    sv("path", { d: "M-12 2 L-20 -4 L-19 6 Z", fill, stroke: "var(--ink)", "stroke-width": 1 }),
+    sv("path", { class: "beak", d: `M10 -5 L${10 + beak} -2 L10 1 Z` }),
+    sv("circle", { cx: 5, cy: -5, r: 1.6, fill: "var(--ink)" }),
+    sv("path", { d: "M-2 10 L-3 15 M3 10 L3 15", stroke: "var(--ink)", "stroke-width": 1.2 }));
+  if (c.id === run.best) inner.append(sv("path", { d: "M-4 -14 L-1 -19 L2 -14 L5 -19 L8 -14 Z", fill: "#e2b33c", stroke: "var(--ink)", "stroke-width": 0.8 }));
+  g.append(inner);
+  const was = seen.get(c.id);
+  if (fresh && !was) inner.classList.add("hatch");
+  else if (c.status === "hatched") inner.classList.add("thinking");
+  if (!c.alive && c.status === "scored") { if (fresh && was && was.alive) inner.classList.add("fall"); else g.classList.add("dead"); }
+  if (c.id === pickedFinch) g.classList.add("picked");
+  const pick = e => { e.stopPropagation(); pickedFinch = c.id; picked = run.bank; draw(); showFinch(c, run); };
+  g.onclick = pick; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e); } };
+  return g;
+}
+
+function draw(fresh) {
+  const map = $("map"); map.replaceChildren();
+  for (let i = 0; i < 6; i++) map.append(sv("path", { class: "wave", d: `M${-40 + (i * 157) % 900} ${60 + i * 100} q20 -8 40 0 t40 0 t40 0`, style: `animation-delay:-${i * 1.7}s` }));
+  const banks = [...state.banks].sort((a, b) => a.name.localeCompare(b.name));
+  const items = banks.map(b => ({ b })); if (state.unknown_alerts) items.push({ unknown: state.unknown_alerts });
+  const cols = Math.min(3, Math.max(1, Math.ceil(Math.sqrt(items.length)))), rows = Math.ceil(items.length / cols), cw = 1000 / cols, ch = 640 / rows;
+  items.forEach((it, i) => {
+    const col = i % cols, row = Math.floor(i / cols), j = rng(hash(it.b ? it.b.name : "unknown"));
+    const cx = cw * (col + 0.5) + (j() - 0.5) * cw * 0.18, cy = ch * (row + 0.5) + (j() - 0.5) * ch * 0.12;
+    const vol = it.b ? it.b.train + it.b.holdout + it.b.alerts : it.unknown, r = Math.min(cw, ch * 1.4) * (0.22 + Math.min(0.12, Math.sqrt(vol) * 0.012));
+    const name = it.b ? it.b.name : "unknown shore", seed = hash(name);
+    const g = sv("g", { class: "island", tabindex: 0, role: "button", "aria-label": it.b ? `${name}, ${about(it.b)}` : `${it.unknown} texts from banks finch does not know yet` });
+    g.append(sv("path", { class: "shore", d: blob(cx, cy, r, seed, 1.08) }), sv("path", { class: "land", d: blob(cx, cy - 3, r, seed, 0.9) }), sv("path", { class: "hill", d: blob(cx - r * 0.25, cy - r * 0.2, r * 0.35, seed + 1, 0.9) }));
+    const run = it.b && latest(it.b);
+    if (run) {
+      const shown = (run.creatures || []).filter(c => c.alive || c.gen === Math.max(...run.creatures.map(c => c.gen)) || c.id === pickedFinch);
+      shown.forEach((c, k) => { const a = k / shown.length * Math.PI * 2 + 0.4, rr = r * (shown.length > 1 ? 0.55 : 0); g.append(bird(c, cx + Math.cos(a) * rr * 1.2, cy + Math.sin(a) * rr * 0.55 - 4, Object.assign(run, { bank: name }), fresh)); });
+    } else {
+      const n = Math.min(it.unknown || 1, 6);
+      for (let k = 0; k < n; k++) g.append(sv("ellipse", { class: "egg", cx: cx - (n - 1) * 9 + k * 18, cy, rx: 6, ry: 8 }));
+    }
+    const t = run && leader(run);
+    g.append(sv("text", { class: "label", x: cx, y: cy + r * 0.8 + 16 }, name), sv("text", { class: "sub", x: cx, y: cy + r * 0.8 + 32 }, it.b ? about(it.b) + (t ? ` · ${pct(t.train)} practice, ${pct(t.holdout)} hidden` : "") : `${it.unknown} texts waiting`));
+    const pick = () => { picked = name; pickedFinch = null; $("finch").hidden = true; draw(); };
+    g.onclick = pick; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
+    map.append(g);
   });
-  $("banks").replaceChildren(...rows);
-  const bank = state.banks.find(b => b.name === bankName), run = bank && (bank.runs || [])[0];
-  if (!run) return $("detail").replaceChildren();
-  const cs = run.creatures || [], gens = run.generations || [];
-  const out = [el("h2", {}, bank.name), el("p", { className: "dim" }, run.fake ? el("span", { className: "tag" }, "fake llm, not a real result") : null, ` ${status(run)} · ${gens.length - 1} generations · ${run.tokens.toLocaleString()} tokens · $${run.cost_usd.toFixed(4)}`),
-    el("h3", {}, "family tree"), legend(), el("section", {}, tree(run, cs, gens)), el("h3", {}, "best accuracy over time"), el("section", {}, chart(run, cs, gens))];
-  const panel = el("section", {}); panel.hidden = !finch; out.push(panel);
-  out.push(el("h3", {}, "finches"), el("section", {}, el("table", {}, el("thead", {}, el("tr", {}, ...["finch", "parent", "generation", "practice", "hidden", "failures", "size", ""].map((h, i) => el("th", { className: i < 7 ? "n" : "" }, h)))),
-    el("tbody", {}, ...cs.map(c => el("tr", {}, ...[c.id, c.parent || "-", c.gen, c.status === "scored" ? pct(c.train) : c.status, c.status === "scored" ? pct(c.holdout) : "", Object.values(c.failures || {}).reduce((a, b) => a + b, 0), c.size].map(v => el("td", { className: "n" }, String(v))),
-      el("td", {}, el("button", { ariaLabel: "show finch " + c.id, className: c.id === finch ? "on" : "", onclick: () => pickFinch(c.id) }, c.id === run.best ? "winner" : c.alive ? "alive" : "died"))))))));
-  out.push(el("h3", {}, "field notebook"), el("section", {}, ...(gens.some(g => g.journal) ? gens.filter(g => g.journal).map(g => el("div", {}, el("p", { className: "dim" }, `generation ${g.gen}` + (g.decision ? ` · ${g.decision.action}` : "")), el("blockquote", {}, g.journal), g.decision && g.decision.reason ? el("p", { className: "dim" }, g.decision.reason) : null)) : [el("p", { className: "dim" }, "nothing written yet")])));
-  $("detail").replaceChildren(...out);
-  if (finch) showFinch(finch, panel);
+  for (const b of state.banks) for (const c of ((latest(b) || {}).creatures || [])) seen.set(c.id, { alive: c.alive, status: c.status });
+  side();
 }
-function legend() {
-  const dot = c => el("span", { className: "dot", style: "background:" + c });
-  return el("p", { className: "dim legend" }, "each circle is a parser, shown as number: practice score. lines join parent to child. ",
-    dot("var(--good)"), "95% or more ", dot("var(--mid)"), "70% or more ", dot("var(--bad)"), "below 70%. faded: died. largest: winner.");
-}
-function tree(run, cs, gens) {
-  const at = {}, dx = 120, dy = 54, rows = {};
-  for (const c of cs) { const r = rows[c.gen] = (rows[c.gen] ?? -1) + 1; at[c.id] = [50 + c.gen * dx, 34 + r * dy]; }
-  const s = svg("svg", { width: 100 + Math.max(0, gens.length - 1) * dx, height: 68 + Math.max(0, ...Object.values(rows)) * dy, role: "img", "aria-label": "family tree, one column per generation" });
-  gens.forEach(g => s.append(svg("text", { x: 50 + g.gen * dx, y: 12, "text-anchor": "middle" }, "gen " + g.gen)));
-  for (const c of cs) if (at[c.parent]) { const [a, b] = at[c.parent], [x, y] = at[c.id]; s.append(svg("path", { class: "edge", d: `M${a} ${b} C${a + 60} ${b} ${x - 60} ${y} ${x} ${y}` })); }
-  for (const c of cs) {
-    const [x, y] = at[c.id], g = svg("g", { class: "node" + (c.alive ? "" : " dead"), tabindex: 0, role: "button", "aria-label": `finch ${c.id}, ${pct(c.train)}` },
-      svg("circle", { cx: x, cy: y, r: c.id === run.best ? 11 : 8, fill: c.status === "scored" ? colour(c.train) : "var(--line)", stroke: c.id === finch ? "var(--ink)" : "none", "stroke-width": 2 }),
-      svg("text", { x, y: y + 24, "text-anchor": "middle" }, `${c.id}: ` + (c.status === "scored" ? pct(c.train) : c.status)));
-    g.onclick = () => pickFinch(c.id); g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFinch(c.id); } };
-    s.append(g);
+
+function side() {
+  const b = state.banks.find(b => b.name === picked), run = b && latest(b);
+  if (!b) {
+    $("island").replaceChildren(el("h2", {}, picked === "unknown shore" ? "unknown shore" : "pick an island"), el("p", { className: "dim" }, picked === "unknown shore" ? "texts from banks finch has not learned yet wait here. once 6 or more are in, finch can learn the bank." : "each island is a bank. each bird is a parser that reads that bank's texts: green reads 95% or more, amber 70% or more, red less. faded birds died. the crowned one won. an egg is a bank that has not evolved yet."));
+    return proof(null);
   }
-  return s;
+  const t = run && leader(run);
+  $("island").replaceChildren(el("h2", {}, b.name, " ", run && run.fake ? el("span", { className: "tag" }, "fake llm") : null),
+    el("p", {}, about(b) + (t ? `: the best finch reads ${pct(t.train)} of its practice texts and ${pct(t.holdout)} of texts it never saw.` : ".")),
+    el("p", { className: "dim small" }, `${b.train} practice texts, ${b.holdout} hidden, ${b.alerts} read since.` + (run ? ` ${run.generations.length - 1} generations, ${run.tokens.toLocaleString()} tokens, $${run.cost_usd.toFixed(3)}.` : "")));
+  proof(run);
+  const notes = run ? run.generations.filter(g => g.journal).slice(-3).reverse() : [];
+  $("notes").replaceChildren(...(notes.length ? notes.map(g => el("div", {}, el("blockquote", {}, g.journal), el("div", { className: "dim small" }, `generation ${g.gen}` + (g.decision ? `: ${g.decision.action}` : "")))) : ["nothing written yet"]));
 }
-function chart(run, cs, gens) {
-  const w = Math.max(320, 80 + gens.length * 80), h = 190, x = i => 48 + i * ((w - 90) / Math.max(1, gens.length - 1)), y = v => 14 + (1 - v) * 140;
-  const s = svg("svg", { width: w, height: h, role: "img", "aria-label": "best practice and hidden accuracy after each generation" });
-  for (const v of [0, .5, 1]) s.append(svg("line", { class: "edge", x1: 48, x2: w - 42, y1: y(v), y2: y(v) }), svg("text", { x: 4, y: y(v) + 4 }, 100 * v + "%"));
-  s.append(svg("line", { x1: 48, x2: w - 42, y1: y(run.target), y2: y(run.target), stroke: "var(--good)", "stroke-dasharray": "2 4" }));
-  const tops = gens.map(g => cs.filter(c => c.gen <= g.gen && c.status === "scored").sort((a, b) => b.train - a.train)[0]).filter(Boolean);
-  for (const [k, dash] of [["train", ""], ["holdout", "6 4"]]) {
-    s.append(svg("polyline", { points: tops.map((c, i) => `${x(i)},${y(c[k])}`).join(" "), fill: "none", stroke: "var(--ink)", "stroke-width": 2, "stroke-dasharray": dash }));
-    tops.forEach((c, i) => s.append(svg("circle", { cx: x(i), cy: y(c[k]), r: 3, fill: "var(--ink)" })));
+
+// what has been proven about the newest generation
+function proof(run) {
+  const steps = [];
+  if (!run) { $("proof").replaceChildren(el("li", { className: "dim" }, "pick an island to see its finches being tested.")); return; }
+  const gen = Math.max(...run.creatures.map(c => c.gen)), kids = run.creatures.filter(c => c.gen === gen), g = run.generations.find(x => x.gen === gen);
+  const tested = kids.filter(c => c.status === "scored"), testing = kids.filter(c => c.status === "hatched"), lost = kids.filter(c => c.status === "stillborn");
+  const t = leader(run);
+  steps.push([gen === 0 ? "the ancestor hatched" : `claude wrote ${kids.length} children from their parents' mistakes`, "done"]);
+  if (lost.length) steps.push([`${lost.length} could not be used`, "fail"]);
+  steps.push([`each is run in a fresh sealed sprite, with no internet`, testing.length ? "now" : "done"]);
+  steps.push([testing.length ? `${tested.length} of ${kids.length - lost.length} tested on ${run.practice || ""} practice texts`.replace("  ", " ") : `all scored on practice texts. best new one: ${tested.length ? pct(Math.max(...tested.map(c => c.train))) : "-"}, best so far: ${t ? pct(t.train) : "-"}`, testing.length ? "now" : "done"]);
+  if (!testing.length) {
+    steps.push([`the best so far, checked on hidden texts claude never sees: ${t ? pct(t.holdout) : "-"}`, "done"]);
+    steps.push([g && g.finished ? `the best two live, ${tested.filter(c => !c.alive).length} died` : "choosing who lives", g && g.finished ? "done" : "now"]);
+    if (run.status === "done") steps.push([run.reason === "target" ? `finch ${run.best} won. it now reads this bank with no ai` : `stopped: ${run.reason.replace("_", " ")}`, run.reason === "target" ? "done" : "fail"]);
   }
-  gens.forEach((g, i) => s.append(svg("text", { x: x(i), y: h - 22, "text-anchor": "middle" }, String(g.gen))));
-  s.append(svg("text", { x: 48, y: h - 4 }, "solid: practice · dashed: hidden · dotted: target"));
-  return s;
+  $("proof").replaceChildren(...steps.map(([text, how]) => el("li", { className: how }, el("span", { className: "mark", ariaHidden: "true" }, how === "done" ? "✓" : how === "now" ? "…" : "✗"), text)));
 }
-function pickFinch(id) { finch = finch === id ? null : id; draw(); }
+
 const cache = {};
-async function showFinch(id, panel) {
-  panel.replaceChildren(el("p", { className: "dim" }, "loading finch " + id));
+async function showFinch(c, run) {
+  const box = $("finch"); box.hidden = false;
+  box.replaceChildren(el("h2", {}, "finch " + c.id), el("p", { className: "dim small" }, c.status === "scored" ? `${pct(c.train)} on practice, ${pct(c.holdout)} on hidden texts, ${c.size} bytes of python. ` + (c.parent ? `child of ${c.parent}.` : "the ancestor.") + (c.alive ? "" : " died.") : c.status === "hatched" ? "being tested in the sealed sprite." : "claude's reply could not be used."));
   try {
-    const d = cache[id] ??= await getJSON("/api/creatures/" + id);
-    if (finch !== id || !panel.isConnected) return;
-    const title = el("h3", {}, "finch " + id + (d.parent ? ", child of " + d.parent : ""));
-    if (d.hidden) return panel.replaceChildren(title, el("p", { className: "dim" }, "code is hidden, because this bank uses private messages."));
-    panel.replaceChildren(title, d.parent_code ? el("p", { className: "dim" }, "changes from its parent") : "", el("pre", {}, ...(d.parent_code ? diff(d.parent_code, d.code) : [d.code])));
-  } catch { panel.replaceChildren(el("p", { className: "dim" }, "could not load finch " + id)); }
+    const d = cache[c.id] ??= await (await fetch("/api/creatures/" + c.id)).json();
+    if (pickedFinch !== c.id) return;
+    if (d.hidden) return box.append(el("p", { className: "dim small" }, "its code is hidden, because this bank uses private texts."));
+    if (d.code) box.append(el("p", { className: "dim small" }, d.parent_code ? "what changed from its parent:" : "its code:"), el("pre", {}, ...(d.parent_code ? diff(d.parent_code, d.code) : [d.code])));
+  } catch {}
 }
 function diff(a, b) {
   a = a.split("\n"); b = b.split("\n");
@@ -135,31 +177,26 @@ function diff(a, b) {
   for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
   const out = []; let i = 0, j = 0;
   while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) { out.push("  " + a[i] + "\n"); i++; j++; }
-    else if (j < b.length && (i === a.length || t[i][j + 1] > t[i + 1][j])) out.push(el("span", { className: "add" }, "+ " + b[j++] + "\n"));
+    if (i < a.length && j < b.length && a[i] === b[j]) { i++; j++; continue; }
+    if (j < b.length && (i === a.length || t[i][j + 1] > t[i + 1][j])) out.push(el("span", { className: "add" }, "+ " + b[j++] + "\n"));
     else out.push(el("span", { className: "del" }, "- " + a[i++] + "\n"));
   }
-  return out;
+  return out.length ? out : ["no changes"];
 }
-async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
-async function refresh() {
-  state = await getJSON("/api/state");
-  if (!bankName) bankName = (state.banks.filter(b => (b.runs || []).length).sort((a, b) => b.runs[0].id - a.runs[0].id)[0] || {}).name;
-  draw();
+async function refresh(fresh) {
+  state = await (await fetch("/api/state")).json();
+  if (!picked) { const r = state.banks.filter(b => latest(b)).sort((a, b) => latest(b).id - latest(a).id)[0]; picked = r && r.name; }
+  draw(fresh);
 }
 async function connect() {
-  $("again").hidden = true;
-  try { await refresh(); } catch { $("live").textContent = "could not load"; $("again").hidden = false; return; }
+  try { await refresh(false); } catch { $("live").textContent = "could not load"; return; }
   source = new EventSource("/events?after=" + state.seq);
   source.onopen = () => $("live").textContent = "live";
-  source.onerror = () => {
-    $("live").textContent = "reconnecting";
-    if (source.readyState === EventSource.CLOSED) { $("live").textContent = "disconnected"; $("again").hidden = false; }
-  };
-  source.onmessage = () => { clearTimeout(timer); timer = setTimeout(() => refresh().catch(() => {}), 150); };
-  source.addEventListener("idle", () => { source.close(); $("live").textContent = "paused, nothing is happening"; $("again").hidden = false; });
+  source.onerror = () => $("live").textContent = source.readyState === EventSource.CLOSED ? "disconnected, reload to reconnect" : "reconnecting";
+  source.onmessage = () => { clearTimeout(timer); timer = setTimeout(() => refresh(true).catch(() => {}), 250); };
+  source.addEventListener("idle", () => { source.close(); $("live").textContent = "quiet. reload to watch again"; });
 }
-$("again").onclick = connect;
+$("map").onclick = () => { pickedFinch = null; $("finch").hidden = true; };
 connect();
 </script>
 </body>

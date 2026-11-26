@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>finch</title>
+<style>
+:root { --bg:#f7f5ef; --card:#fffdf8; --ink:#26302b; --dim:#68736c; --line:#ddd8ca; --good:#2f7d5b; --mid:#b7791f; --bad:#b4473a; }
+@media (prefers-color-scheme: dark) { :root { --bg:#141a17; --card:#1c2420; --ink:#e6ebe7; --dim:#98a69e; --line:#313c36; --good:#5dbb8f; --mid:#dba54a; --bad:#e07b6d; } }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,sans-serif }
+main { max-width:1000px; margin:0 auto; padding:24px 16px 64px }
+h1 { font-size:26px; margin:0 } h2 { font-size:19px; margin:32px 0 8px } h3 { font-size:15px; margin:20px 0 6px }
+p { margin:4px 0 } .dim { color:var(--dim) }
+section, .banks { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px; overflow-x:auto }
+table { border-collapse:collapse; width:100% } th,td { text-align:left; padding:5px 10px 5px 0; border-bottom:1px solid var(--line); white-space:nowrap }
+th { color:var(--dim); font-weight:500 } tr:last-child td { border:0 }
+td.n, th.n { text-align:right; font-variant-numeric:tabular-nums }
+button { font:inherit; color:inherit; background:none; border:1px solid var(--line); border-radius:6px; padding:2px 8px; cursor:pointer }
+button.on { border-color:var(--good); color:var(--good) }
+:focus-visible { outline:2px solid var(--good); outline-offset:2px }
+svg { display:block; max-width:none } svg text { fill:var(--ink); font:12px system-ui,sans-serif }
+svg .edge { stroke:var(--line); stroke-width:1.5; fill:none } svg .node { cursor:pointer } svg .dead { opacity:.45 }
+blockquote { margin:6px 0; padding-left:12px; border-left:3px solid var(--line); font-family:Georgia,serif; font-style:italic }
+pre { font:12px/1.5 ui-monospace,monospace; overflow:auto; max-height:480px; margin:8px 0 0 }
+.tag { border:1px solid var(--mid); color:var(--mid); border-radius:4px; padding:0 6px; margin-left:6px; font-size:12px }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 4px 0 6px }
+.legend { margin-bottom:8px }
+.add { color:var(--good) } .del { color:var(--bad) }
+</style>
+</head>
+<body>
+<main>
+<h1>finch</h1>
+<p class="dim">one ancestor, a parser for every bank. <span id="live" role="status">connecting</span> · <a href="/">island view</a> <button id="again" hidden>reconnect</button></p>
+<h2>banks</h2>
+<p class="dim">practice: messages a parser learns from. hidden: messages it never sees, to check it did not just memorize.</p>
+<div class="banks"><table><thead><tr><th>bank</th><th class="n">practice</th><th class="n">hidden</th><th>status</th><th class="n">best practice</th><th class="n">best hidden</th><th></th></tr></thead><tbody id="banks"></tbody></table></div>
+<div id="detail"></div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), pct = x => (100 * x).toFixed(1) + "%";
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.filter(x => x != null)); return e;
+}
+function svg(tag, attrs, ...kids) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  e.append(...kids); return e;
+}
+const colour = x => x >= .95 ? "var(--good)" : x >= .7 ? "var(--mid)" : "var(--bad)";
+const why = { target: "reached its target", generations: "reached the generation limit", budget: "reached the token budget", scientist_stop: "stopped by the scientist", needs_examples: "needs more examples", llm_unavailable: "the llm was unavailable", samples_changed: "samples changed" };
+let state = null, bankName = null, finch = null, source = null, timer = null;
+
+function best(run) {
+  const ok = (run.creatures || []).filter(c => c.status === "scored");
+  return ok.find(c => c.id === run.best) || ok.sort((a, b) => b.train - a.train)[0];
+}
+function status(run) { return !run ? "not evolved yet" : run.status === "running" ? "evolving" : (why[run.reason] || run.status); }
+
+function draw() {
+  const rows = state.banks.map(b => {
+    const run = (b.runs || [])[0], top = run && best(run);
+    return el("tr", {}, el("td", {}, b.name), el("td", { className: "n" }, String(b.train)), el("td", { className: "n" }, String(b.holdout)),
+      el("td", {}, status(run), run && run.fake ? el("span", { className: "tag" }, "fake llm") : null), el("td", { className: "n" }, top ? pct(top.train) : "-"), el("td", { className: "n" }, top ? pct(top.holdout) : "-"),
+      el("td", {}, run ? el("button", { className: b.name === bankName ? "on" : "", ariaLabel: "open " + b.name, onclick: () => { bankName = b.name; finch = null; draw(); } }, "open") : null));
+  });
+  $("banks").replaceChildren(...rows);
+  const bank = state.banks.find(b => b.name === bankName), run = bank && (bank.runs || [])[0];
+  if (!run) return $("detail").replaceChildren();
+  const cs = run.creatures || [], gens = run.generations || [];
+  const out = [el("h2", {}, bank.name), el("p", { className: "dim" }, run.fake ? el("span", { className: "tag" }, "fake llm, not a real result") : null, ` ${status(run)} · ${gens.length - 1} generations · ${run.tokens.toLocaleString()} tokens · $${run.cost_usd.toFixed(4)}`),
+    el("h3", {}, "family tree"), legend(), el("section", {}, tree(run, cs, gens)), el("h3", {}, "best accuracy over time"), el("section", {}, chart(run, cs, gens))];
+  const panel = el("section", {}); panel.hidden = !finch; out.push(panel);
+  out.push(el("h3", {}, "finches"), el("section", {}, el("table", {}, el("thead", {}, el("tr", {}, ...["finch", "parent", "generation", "practice", "hidden", "failures", "size", ""].map((h, i) => el("th", { className: i < 7 ? "n" : "" }, h)))),
+    el("tbody", {}, ...cs.map(c => el("tr", {}, ...[c.id, c.parent || "-", c.gen, c.status === "scored" ? pct(c.train) : c.status, c.status === "scored" ? pct(c.holdout) : "", Object.values(c.failures || {}).reduce((a, b) => a + b, 0), c.size].map(v => el("td", { className: "n" }, String(v))),
+      el("td", {}, el("button", { ariaLabel: "show finch " + c.id, className: c.id === finch ? "on" : "", onclick: () => pickFinch(c.id) }, c.id === run.best ? "winner" : c.alive ? "alive" : "died"))))))));
+  out.push(el("h3", {}, "field notebook"), el("section", {}, ...(gens.some(g => g.journal) ? gens.filter(g => g.journal).map(g => el("div", {}, el("p", { className: "dim" }, `generation ${g.gen}` + (g.decision ? ` · ${g.decision.action}` : "")), el("blockquote", {}, g.journal), g.decision && g.decision.reason ? el("p", { className: "dim" }, g.decision.reason) : null)) : [el("p", { className: "dim" }, "nothing written yet")])));
+  $("detail").replaceChildren(...out);
+  if (finch) showFinch(finch, panel);
+}
+function legend() {
+  const dot = c => el("span", { className: "dot", style: "background:" + c });
+  return el("p", { className: "dim legend" }, "each circle is a parser, shown as number: practice score. lines join parent to child. ",
+    dot("var(--good)"), "95% or more ", dot("var(--mid)"), "70% or more ", dot("var(--bad)"), "below 70%. faded: died. largest: winner.");
+}
+function tree(run, cs, gens) {
+  const at = {}, dx = 120, dy = 54, rows = {};
+  for (const c of cs) { const r = rows[c.gen] = (rows[c.gen] ?? -1) + 1; at[c.id] = [50 + c.gen * dx, 34 + r * dy]; }
+  const s = svg("svg", { width: 100 + Math.max(0, gens.length - 1) * dx, height: 68 + Math.max(0, ...Object.values(rows)) * dy, role: "img", "aria-label": "family tree, one column per generation" });
+  gens.forEach(g => s.append(svg("text", { x: 50 + g.gen * dx, y: 12, "text-anchor": "middle" }, "gen " + g.gen)));
+  for (const c of cs) if (at[c.parent]) { const [a, b] = at[c.parent], [x, y] = at[c.id]; s.append(svg("path", { class: "edge", d: `M${a} ${b} C${a + 60} ${b} ${x - 60} ${y} ${x} ${y}` })); }
+  for (const c of cs) {
+    const [x, y] = at[c.id], g = svg("g", { class: "node" + (c.alive ? "" : " dead"), tabindex: 0, role: "button", "aria-label": `finch ${c.id}, ${pct(c.train)}` },
+      svg("circle", { cx: x, cy: y, r: c.id === run.best ? 11 : 8, fill: c.status === "scored" ? colour(c.train) : "var(--line)", stroke: c.id === finch ? "var(--ink)" : "none", "stroke-width": 2 }),
+      svg("text", { x, y: y + 24, "text-anchor": "middle" }, `${c.id}: ` + (c.status === "scored" ? pct(c.train) : c.status)));
+    g.onclick = () => pickFinch(c.id); g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFinch(c.id); } };
+    s.append(g);
+  }
+  return s;
+}
+function chart(run, cs, gens) {
+  const w = Math.max(320, 80 + gens.length * 80), h = 190, x = i => 48 + i * ((w - 90) / Math.max(1, gens.length - 1)), y = v => 14 + (1 - v) * 140;
+  const s = svg("svg", { width: w, height: h, role: "img", "aria-label": "best practice and hidden accuracy after each generation" });
+  for (const v of [0, .5, 1]) s.append(svg("line", { class: "edge", x1: 48, x2: w - 42, y1: y(v), y2: y(v) }), svg("text", { x: 4, y: y(v) + 4 }, 100 * v + "%"));
+  s.append(svg("line", { x1: 48, x2: w - 42, y1: y(run.target), y2: y(run.target), stroke: "var(--good)", "stroke-dasharray": "2 4" }));
+  const tops = gens.map(g => cs.filter(c => c.gen <= g.gen && c.status === "scored").sort((a, b) => b.train - a.train)[0]).filter(Boolean);
+  for (const [k, dash] of [["train", ""], ["holdout", "6 4"]]) {
+    s.append(svg("polyline", { points: tops.map((c, i) => `${x(i)},${y(c[k])}`).join(" "), fill: "none", stroke: "var(--ink)", "stroke-width": 2, "stroke-dasharray": dash }));
+    tops.forEach((c, i) => s.append(svg("circle", { cx: x(i), cy: y(c[k]), r: 3, fill: "var(--ink)" })));
+  }
+  gens.forEach((g, i) => s.append(svg("text", { x: x(i), y: h - 22, "text-anchor": "middle" }, String(g.gen))));
+  s.append(svg("text", { x: 48, y: h - 4 }, "solid: practice · dashed: hidden · dotted: target"));
+  return s;
+}
+function pickFinch(id) { finch = finch === id ? null : id; draw(); }
+const cache = {};
+async function showFinch(id, panel) {
+  panel.replaceChildren(el("p", { className: "dim" }, "loading finch " + id));
+  try {
+    const d = cache[id] ??= await getJSON("/api/creatures/" + id);
+    if (finch !== id || !panel.isConnected) return;
+    const title = el("h3", {}, "finch " + id + (d.parent ? ", child of " + d.parent : ""));
+    if (d.hidden) return panel.replaceChildren(title, el("p", { className: "dim" }, "code is hidden, because this bank uses private messages."));
+    panel.replaceChildren(title, d.parent_code ? el("p", { className: "dim" }, "changes from its parent") : "", el("pre", {}, ...(d.parent_code ? diff(d.parent_code, d.code) : [d.code])));
+  } catch { panel.replaceChildren(el("p", { className: "dim" }, "could not load finch " + id)); }
+}
+function diff(a, b) {
+  a = a.split("\n"); b = b.split("\n");
+  if (a.length * b.length > 4e6) return [b.join("\n")];
+  const t = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) { out.push("  " + a[i] + "\n"); i++; j++; }
+    else if (j < b.length && (i === a.length || t[i][j + 1] > t[i + 1][j])) out.push(el("span", { className: "add" }, "+ " + b[j++] + "\n"));
+    else out.push(el("span", { className: "del" }, "- " + a[i++] + "\n"));
+  }
+  return out;
+}
+async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function refresh() {
+  state = await getJSON("/api/state");
+  if (!bankName) bankName = (state.banks.filter(b => (b.runs || []).length).sort((a, b) => b.runs[0].id - a.runs[0].id)[0] || {}).name;
+  draw();
+}
+async function connect() {
+  $("again").hidden = true;
+  try { await refresh(); } catch { $("live").textContent = "could not load"; $("again").hidden = false; return; }
+  source = new EventSource("/events?after=" + state.seq);
+  source.onopen = () => $("live").textContent = "live";
+  source.onerror = () => {
+    $("live").textContent = "reconnecting";
+    if (source.readyState === EventSource.CLOSED) { $("live").textContent = "disconnected"; $("again").hidden = false; }
+  };
+  source.onmessage = () => { clearTimeout(timer); timer = setTimeout(() => refresh().catch(() => {}), 150); };
+  source.addEventListener("idle", () => { source.close(); $("live").textContent = "paused, nothing is happening"; $("again").hidden = false; });
+}
+$("again").onclick = connect;
+connect();
+</script>
+</body>
+</html>
