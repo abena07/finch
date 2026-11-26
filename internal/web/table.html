@@ -5,37 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>finch</title>
 <style>
-:root { --bg:#f7f5ef; --card:#fffdf8; --ink:#26302b; --dim:#68736c; --line:#ddd8ca; --good:#2f7d5b; --mid:#b7791f; --bad:#b4473a; }
-@media (prefers-color-scheme: dark) { :root { --bg:#141a17; --card:#1c2420; --ink:#e6ebe7; --dim:#98a69e; --line:#313c36; --good:#5dbb8f; --mid:#dba54a; --bad:#e07b6d; } }
+/* the same look as the stash site: cream paper, brown ink, highlighted serif headings */
+:root { --paper:#fbf4eb; --ink:#3e2a24; --muted:#9c8b82; --rule:#e6dcd2; --button:#4e3832; --button-ink:#fbf4eb; --soft:#f3e8d8; --soft-edge:#e4d6c4;
+  --lavender:#e3dafb; --sky:#c9defb; --butter:#f8df86; --mint:#cfe8d5; --rose:#f6d6cf; --good:#3f7d56; --mid:#b4832a; --bad:#b0503f }
+@media (prefers-color-scheme: dark) { :root { --paper:#211915; --ink:#f3e8d8; --muted:#a8968c; --rule:#3a2d27; --button:#f3e8d8; --button-ink:#211915; --soft:#2e231e; --soft-edge:#43342d;
+  --lavender:#4a3f6b; --sky:#2f4a6b; --butter:#6b5a1f; --mint:#2f5a3e; --rose:#6b3a32; --good:#8fd0a6; --mid:#e2b45e; --bad:#f0a093 } }
 * { box-sizing:border-box }
-body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,sans-serif }
-main { max-width:1000px; margin:0 auto; padding:24px 16px 64px }
-h1 { font-size:26px; margin:0 } h2 { font-size:19px; margin:32px 0 8px } h3 { font-size:15px; margin:20px 0 6px }
-p { margin:4px 0 } .dim { color:var(--dim) }
-section, .banks { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px; overflow-x:auto }
-table { border-collapse:collapse; width:100% } th,td { text-align:left; padding:5px 10px 5px 0; border-bottom:1px solid var(--line); white-space:nowrap }
-th { color:var(--dim); font-weight:500 } tr:last-child td { border:0 }
-td.n, th.n { text-align:right; font-variant-numeric:tabular-nums }
-button { font:inherit; color:inherit; background:none; border:1px solid var(--line); border-radius:6px; padding:2px 8px; cursor:pointer }
-button.on { border-color:var(--good); color:var(--good) }
-:focus-visible { outline:2px solid var(--good); outline-offset:2px }
-svg { display:block; max-width:none } svg text { fill:var(--ink); font:12px system-ui,sans-serif }
-svg .edge { stroke:var(--line); stroke-width:1.5; fill:none } svg .node { cursor:pointer } svg .dead { opacity:.45 }
-blockquote { margin:6px 0; padding-left:12px; border-left:3px solid var(--line); font-family:Georgia,serif; font-style:italic }
-pre { font:12px/1.5 ui-monospace,monospace; overflow:auto; max-height:480px; margin:8px 0 0 }
-.tag { border:1px solid var(--mid); color:var(--mid); border-radius:4px; padding:0 6px; margin-left:6px; font-size:12px }
-.dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 4px 0 6px }
-.legend { margin-bottom:8px }
+html, body { margin:0; background:var(--paper); color:var(--ink) }
+body { font:300 15px/1.6 "Merriweather",Georgia,serif; -webkit-font-smoothing:antialiased }
+.bar { display:flex; align-items:center; justify-content:space-between; padding:1.4rem clamp(1rem,4vw,2.5rem) }
+.logo { display:inline-flex; align-items:center; gap:.45rem; font-weight:600; color:var(--ink); text-decoration:none }
+.bar nav a { color:var(--ink); text-decoration:none; font-size:.9rem; margin-left:1.4rem } .bar nav a:hover { text-decoration:underline; text-underline-offset:4px }
+main { max-width:58rem; margin:0 auto; padding:0 16px 64px }
+h1, h2 { font-family:"Instrument Serif",Georgia,serif; font-weight:400; letter-spacing:-.01em; line-height:1.1; margin:0 }
+h1 { font-size:clamp(2.2rem,5.5vw,3.2rem) } h2 { font-size:clamp(1.6rem,4vw,2.1rem); margin:3.2rem 0 1rem } h3 { font:600 1rem/1.3 "Merriweather",Georgia,serif; margin:2rem 0 .6rem }
+.mark { display:inline; padding:.05em .25em; box-decoration-break:clone; -webkit-box-decoration-break:clone; background:var(--lavender) }
+.mark.sky { background:var(--sky) } .mark.butter { background:var(--butter) } .mark.mint { background:var(--mint) } .mark.rose { background:var(--rose) }
+.hero { padding:clamp(2.5rem,8vh,5rem) 0 .5rem } .lede { margin:1.2rem 0 0; max-width:34rem }
+p { margin:4px 0 } .dim { color:var(--muted) }
+section { overflow-x:auto }
+table { border-collapse:collapse; width:100%; border-top:1px solid var(--rule) } th, td { text-align:left; padding:.7rem .8rem .7rem 0; border-bottom:1px solid var(--rule); white-space:nowrap; vertical-align:top }
+th { color:var(--muted); font-weight:300 } td:first-child { font-weight:600 } td.n, th.n { text-align:right; font-variant-numeric:tabular-nums }
+button { font:inherit; color:var(--ink); background:var(--soft); border:1px solid var(--soft-edge); border-radius:999px; padding:.15rem .9rem; cursor:pointer; transition:transform .12s }
+button:hover { transform:translateY(-1px) } button.on { background:var(--button); color:var(--button-ink); border-color:var(--button) }
+:focus-visible { outline:2px solid var(--ink); outline-offset:2px }
+svg { display:block; max-width:none } svg text { fill:var(--ink); font:12px "Merriweather",Georgia,serif }
+svg .edge { stroke:var(--rule); stroke-width:1.5; fill:none } svg .node { cursor:pointer } svg .dead { opacity:.4 }
+blockquote { margin:.4rem 0 .2rem; font:italic 1.15rem/1.4 "Instrument Serif",Georgia,serif }
+pre { font:12px/1.5 ui-monospace,monospace; overflow:auto; max-height:480px; margin:8px 0 0; background:var(--soft); border:1px solid var(--soft-edge); border-radius:12px; padding:12px }
 .add { color:var(--good) } .del { color:var(--bad) }
+.tag { background:var(--rose); padding:.05em .4em; font-size:.85rem; white-space:nowrap }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 4px 0 6px } .legend { margin-bottom:8px; font-size:.9rem }
+.note { padding:.9rem 0 1rem; border-bottom:1px solid var(--rule) } .note:first-child { border-top:1px solid var(--rule) }
 </style>
 </head>
 <body>
+<header class="bar"><a class="logo" href="/"><svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M9 2c4 0 7 3 7 7 0 2-1 3-2 4l3 7-6-3c-1 0-1 0-2 0-4 0-7-3-7-7s3-8 7-8z" fill="currentColor"/></svg>finch</a><nav><a href="/">island view</a><a href="/inbox">inbox</a></nav></header>
 <main>
-<h1>finch</h1>
-<p class="dim">one ancestor, a parser for every bank. <span id="live" role="status">connecting</span> · <a href="/">island view</a> <button id="again" hidden>reconnect</button></p>
-<h2>banks</h2>
-<p class="dim">practice: messages a parser learns from. hidden: messages it never sees, to check it did not just memorize.</p>
-<div class="banks"><table><thead><tr><th>bank</th><th class="n">practice</th><th class="n">hidden</th><th>status</th><th class="n">best practice</th><th class="n">best hidden</th><th></th></tr></thead><tbody id="banks"></tbody></table></div>
+<div class="hero"><h1><span class="mark">a parser for every bank, grown from one ancestor</span></h1>
+<p class="lede">finch learns to read the texts your bank sends you. claude writes small parsers, tests decide which survive, and the winner reads your texts with no ai. <span id="live" role="status" class="dim">connecting</span> <button id="again" hidden>reconnect</button></p></div>
+<h2><span class="mark sky">the banks</span></h2>
+<p class="dim">practice: texts a parser learns from. hidden: texts it never sees, to check it did not just memorize.</p>
+<section><table><thead><tr><th>bank</th><th class="n">practice</th><th class="n">hidden</th><th>status</th><th class="n">best practice</th><th class="n">best hidden</th><th></th></tr></thead><tbody id="banks"></tbody></table></section>
 <div id="detail"></div>
 </main>
 <script>
@@ -51,7 +62,7 @@ function svg(tag, attrs, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
   e.append(...kids); return e;
 }
-const colour = x => x >= .95 ? "var(--good)" : x >= .7 ? "var(--mid)" : "var(--bad)";
+const colour = x => x >= .95 ? "var(--good)" : x >= .7 ? "var(--mid)" : "var(--bad)"; // as on the island view
 const why = { target: "reached its target", generations: "reached the generation limit", budget: "reached the token budget", scientist_stop: "stopped by the scientist", needs_examples: "needs more examples", llm_unavailable: "the llm was unavailable", samples_changed: "samples changed" };
 let state = null, bankName = null, finch = null, source = null, timer = null;
 
@@ -72,13 +83,13 @@ function draw() {
   const bank = state.banks.find(b => b.name === bankName), run = bank && (bank.runs || [])[0];
   if (!run) return $("detail").replaceChildren();
   const cs = run.creatures || [], gens = run.generations || [];
-  const out = [el("h2", {}, bank.name), el("p", { className: "dim" }, run.fake ? el("span", { className: "tag" }, "fake llm, not a real result") : null, ` ${status(run)} · ${gens.length - 1} generations · ${run.tokens.toLocaleString()} tokens · $${run.cost_usd.toFixed(4)}`),
+  const out = [el("h2", {}, el("span", { className: "mark butter" }, bank.name)), el("p", { className: "dim" }, run.fake ? el("span", { className: "tag" }, "fake llm, not a real result") : null, ` ${status(run)} · ${gens.length - 1} generations · ${run.tokens.toLocaleString()} tokens · $${run.cost_usd.toFixed(4)}`),
     el("h3", {}, "family tree"), legend(), el("section", {}, tree(run, cs, gens)), el("h3", {}, "best accuracy over time"), el("section", {}, chart(run, cs, gens))];
   const panel = el("section", {}); panel.hidden = !finch; out.push(panel);
   out.push(el("h3", {}, "finches"), el("section", {}, el("table", {}, el("thead", {}, el("tr", {}, ...["finch", "parent", "generation", "practice", "hidden", "failures", "size", ""].map((h, i) => el("th", { className: i < 7 ? "n" : "" }, h)))),
     el("tbody", {}, ...cs.map(c => el("tr", {}, ...[c.id, c.parent || "-", c.gen, c.status === "scored" ? pct(c.train) : c.status, c.status === "scored" ? pct(c.holdout) : "", Object.values(c.failures || {}).reduce((a, b) => a + b, 0), c.size].map(v => el("td", { className: "n" }, String(v))),
       el("td", {}, el("button", { ariaLabel: "show finch " + c.id, className: c.id === finch ? "on" : "", onclick: () => pickFinch(c.id) }, c.id === run.best ? "winner" : c.alive ? "alive" : "died"))))))));
-  out.push(el("h3", {}, "field notebook"), el("section", {}, ...(gens.some(g => g.journal) ? gens.filter(g => g.journal).map(g => el("div", {}, el("p", { className: "dim" }, `generation ${g.gen}` + (g.decision ? ` · ${g.decision.action}` : "")), el("blockquote", {}, g.journal), g.decision && g.decision.reason ? el("p", { className: "dim" }, g.decision.reason) : null)) : [el("p", { className: "dim" }, "nothing written yet")])));
+  out.push(el("h2", {}, el("span", { className: "mark rose" }, "field notebook")), el("section", {}, ...(gens.some(g => g.journal) ? gens.filter(g => g.journal).map(g => el("div", { className: "note" }, el("p", { className: "dim" }, `generation ${g.gen}` + (g.decision ? ` · ${g.decision.action}` : "")), el("blockquote", {}, g.journal), g.decision && g.decision.reason ? el("p", { className: "dim" }, g.decision.reason) : null)) : [el("p", { className: "dim" }, "nothing written yet")])));
   $("detail").replaceChildren(...out);
   if (finch) showFinch(finch, panel);
 }
