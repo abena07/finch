@@ -45,6 +45,7 @@ h1, h2 { display:inline-block; border:3px dashed var(--ink); padding:.2em .45em 
 <p class="dim">paste a bank text and see what finch reads.</p>
 <form id="login"><label for="token">your token</label><input id="token" type="password" autocomplete="off" required><button>open</button><p id="loginmsg" role="alert" class="bad"></p></form>
 <div id="app" hidden>
+<section id="try" hidden></section>
 <form id="send">
 <label for="text">text</label><textarea id="text" maxlength="4000" required placeholder="You spent £12.40 at Sample Coffee on 02 Oct 2026 with card ending 4827. Balance: £1,204.11"></textarea>
 <label for="bank">bank <span id="guess" class="dim"></span></label><select id="bank"></select>
@@ -185,7 +186,36 @@ async function open() {
   banks = [...state.banks].sort((a, b) => b.ready - a.ready || a.name.localeCompare(b.name));
   $("bank").replaceChildren(...options(), el("option", { value: "" }, "another bank"));
   $("login").hidden = true; $("app").hidden = false;
+  if (state.demo) tryIt();
   await refresh();
+}
+// tryIt shows example texts on a demo copy, so a visitor knows what to paste.
+// The texts are made up; numbers change on each click so repeats are not merged.
+function tryIt() {
+  const n = () => Math.floor(Math.random() * 90 + 10), ref = () => Math.floor(Math.random() * 90000 + 10000);
+  const send = async (sender, texts) => { for (const text of texts) await call("POST", "/alerts", { sender, text }); };
+  const examples = [
+    ["a normal bank text", "it fills the box. press \"read it\" and finch reads it at once, with no ai. the balance updates under accounts.", async () => {
+      // the new balance follows on from the last one, so the balance check stays quiet
+      const acc = (await call("GET", "/accounts")).find(a => a.bank === "gh-bank" && a.balance != null), spend = n(), left = (acc ? acc.balance : 900) - spend;
+      $("text").value = `Acct: xxxx1234\nDate: ${new Date().toISOString().slice(0, 10)}\nDesc: CORNER SHOP\nAmt: GHS${spend}.00 DR\nAvail.Bal: GHS${left.toFixed(2)}`;
+      $("bank").value = "gh-bank"; picked = true; $("guess").textContent = ""; $("text").focus(); }],
+    ["the bank changes its wording", "sends 2 texts in a new style. a \"bank changed?\" warning appears, with a re-learn button.", () => act(async () => {
+      await call("PUT", "/senders", { sender: "pasted gh-bank", bank: "gh-bank" });
+      await send("pasted gh-bank", [1, 2].map(() => `GHS ${n()}.00 has left your a/c ...1234 for CORNER SHOP. Bal GHS 7${n()}.00`)); $("changes").scrollIntoView({ behavior: "smooth" }); })],
+    ["6 texts from a bank finch has never seen", "they wait under \"teach a new bank\". tick them, name the bank, and claude drafts the answers for you to check. then finch evolves a parser for it, which takes a few minutes.", () => act(async () => {
+      const r = ref();
+      await send("pasted", [`Wallet: You have received ${n()}.00 GHS from KOFI. New balance: 2${n()}.40 GHS. Ref: ${r}`,
+        `Wallet: Payment of ${n()}.00 GHS to BUS FARE was successful. New balance: 2${n()}.40 GHS. Ref: ${r + 1}`,
+        `Wallet: Payment of ${n()}.50 GHS to CORNER SHOP was successful. New balance: 2${n()}.90 GHS. Ref: ${r + 2}`,
+        `Wallet: You have received ${n()}0.00 GHS from WORK. New balance: 5${n()}.90 GHS. Ref: ${r + 3}`,
+        `Wallet: Payment of ${n()}.00 GHS to MUM was successful. New balance: 4${n()}.90 GHS. Ref: ${r + 4}`,
+        `Wallet: Your one-time code is ${ref()}. Do not share it.`]); $("teach").scrollIntoView({ behavior: "smooth" }); })],
+  ];
+  $("try").replaceChildren(el("h2", {}, el("span", { className: "mark" }, "try it")),
+    el("p", {}, "this is a demo with made-up data. paste anything, nothing here is real."),
+    ...examples.map(([label, hint, go]) => { const b = el("button", { type: "button", className: "plain" }, label); b.onclick = go; return el("div", { className: "tools" }, b, el("p", { className: "dim" }, hint)); }));
+  $("try").hidden = false;
 }
 $("login").onsubmit = async e => {
   e.preventDefault(); token = $("token").value.trim(); $("loginmsg").textContent = "";

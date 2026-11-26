@@ -272,3 +272,31 @@ func TestStateIsValid(t *testing.T) {
 		t.Errorf("%+v", b)
 	}
 }
+
+func TestDailyClaudeAllowance(t *testing.T) {
+	f := setup(t)
+	f.app.Demo, f.app.DailyTokens = true, 1000
+	evolve := func() int {
+		t.Helper()
+		req, _ := http.NewRequest("POST", f.URL+"/evolve/open-bank", nil)
+		req.Header.Set("Authorization", "Bearer made-up")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if c := evolve(); c != 202 {
+		t.Fatalf("under the allowance: %d", c)
+	}
+	if err := f.st.AddDraft(&store.Draft{Bank: "x", Samples: []byte("[]"), In: 900, Out: 200}); err != nil {
+		t.Fatal(err)
+	}
+	if c := evolve(); c != 429 || len(f.started) != 1 {
+		t.Fatalf("over the allowance: %d %v", c, f.started)
+	}
+	if _, body := f.get(t, "/api/state"); !strings.Contains(body, `"demo":true`) {
+		t.Error("the page must know it is a demo")
+	}
+}

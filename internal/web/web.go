@@ -41,6 +41,11 @@ type Server struct {
 	Alerts *alerts.Service
 	Teach  *teach.Service
 
+	// Demo marks a copy with made-up data for visitors. DailyTokens, when set,
+	// caps how many claude tokens drafts and evolution may start using a day.
+	Demo        bool
+	DailyTokens int
+
 	// Idle closes a live stream after this long without events, so that an open
 	// tab cannot keep the Sprite awake. Default 5 minutes.
 	Idle time.Duration
@@ -209,7 +214,7 @@ func (s *Server) view() (any, error) {
 		}
 		banks = append(banks, bv)
 	}
-	return map[string]any{"seq": seq, "banks": banks, "unknown_alerts": counts[""]}, nil
+	return map[string]any{"seq": seq, "banks": banks, "unknown_alerts": counts[""], "demo": s.Demo}, nil
 }
 
 func (s *Server) run(r *store.Run) (runView, error) {
@@ -374,6 +379,9 @@ func (s *Server) evolve(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusNotFound, map[string]string{"error": "no such bank"})
 		return
 	}
+	if s.spent(w) {
+		return
+	}
 	switch err := s.Start(bank); {
 	case errors.Is(err, ErrBusy):
 		reply(w, http.StatusConflict, map[string]string{"error": err.Error()})
@@ -382,4 +390,22 @@ func (s *Server) evolve(w http.ResponseWriter, r *http.Request) {
 	default:
 		reply(w, http.StatusAccepted, map[string]string{"status": "started"})
 	}
+}
+
+// spent refuses work that calls claude once today's tokens are used up, and
+// reports whether it did.
+func (s *Server) spent(w http.ResponseWriter) bool {
+	if s.DailyTokens <= 0 {
+		return false
+	}
+	used, err := s.Store.TokensSince(time.Now().Add(-24 * time.Hour))
+	if err != nil {
+		fail(w, err)
+		return true
+	}
+	if used < s.DailyTokens {
+		return false
+	}
+	reply(w, http.StatusTooManyRequests, map[string]string{"error": "today's claude allowance is used up. reading texts still works. try teaching again tomorrow"})
+	return true
 }
