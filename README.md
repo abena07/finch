@@ -42,7 +42,7 @@ the live site is **https://finch-nature-yffy.sprites.app**, a demo copy filled w
 2. **pick `gh-bank`.** this ghanaian bank learned from real texts whose names and numbers were swapped out. the party panel lists its two survivors, the quest log walks through every step of the proof, and the field notebook holds the naturalist's account of the run. its code stays hidden because its texts are private.
 3. **pick `uk-bank`, then one of its birds.** its texts are invented, so here you can read the python claude wrote and what changed from the parent.
 4. **switch to the table view** with the link under the title. it is the same story told in tables.
-5. **go to the inbox** (`/inbox`) and type in the demo token from the hacksgiving submission form. everything here is invented, so paste whatever you like. four buttons at the top set things up for you:
+5. **go to the inbox** (`/inbox`) and type in the demo token from the hacksgiving submission form. everything here is invented, so paste whatever you like. the "try it" box at the top has four buttons that set things up for you:
    - **a normal bank text** puts one in the box. press "read it" and within seconds finch has read it without ai, and the balance under accounts carries on from the one before.
    - **the bank changes its wording** sends 2 texts written a new way, and a "bank changed?" warning shows up with a re-learn button.
    - **a charge after you cancelled** marks a subscription as cancelled and then bills it again, and subscriptions raises a warning.
