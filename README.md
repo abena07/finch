@@ -48,7 +48,7 @@ the live site is **https://finch-nature-yffy.sprites.app**, a demo copy filled w
    - **a charge after you cancelled** marks a subscription as cancelled and then bills it again, and subscriptions raises a warning.
    - **6 texts from a bank finch has never seen** lines them up under "teach a new bank". tick them, give the bank a name and send them to claude. look over its answers, then save and evolve, and a new island appears and evolves over the next few minutes.
 
-   subscriptions is already holding a price rise, a double charge and a payment that never came, spread over two accounts. claude has a daily limit here, and reading a text never touches it.
+   subscriptions is already holding a price rise, a double charge and a payment that never came, spread over two accounts. under it, the monthly report adds up any month, and "ask the naturalist for a note" has claude write about it from the sums alone. claude has a daily limit here, and reading a text never touches it.
 
 ## what the evolution found
 
@@ -108,12 +108,14 @@ all of this comes from the texts alone, with no llm:
 - **a late payment**, more than 7 days after it was due.
 - **a double charge**, two within 10 days.
 - **a charge after cancelling**, once you have marked a subscription cancelled.
+- **a monthly report**: money in and out across every account, the change since last month, the five places most money went, the biggest payment and what subscriptions cost a month. finch does the sums; on request claude, as the naturalist, writes a short note about the month from those sums alone, never the texts, and the note is kept so it is only written once.
 - **a bank that rewords its texts**: 2 in a row the parser couldn't read, or set aside even though they show an amount in that bank's currency. one click teaches the bank again from those texts plus the old ones, and the current parser keeps working until a new one passes.
 
 ## keeping your money private
 
 - **parsers and your data never share a machine.** they run in the creature, described above.
 - **hidden texts stay away from claude,** and they never choose who survives.
+- **the naturalist's monthly note sees totals and place names,** never the texts themselves.
 - **finch never holds the api key.** the sprites connector keeps it, and only finch's sprite is allowed to use it.
 - **original texts are removed after 30 days.** what finch read from them stays.
 - **public pages never show the text of an alert,** and a bank's code is kept out of sight when its texts are private. anything that reads or changes your data needs the token.
@@ -161,4 +163,5 @@ the alerts in `testdata/` are invented, modelled on real formats. your own belon
 - it only reads text alerts, mostly in english.
 - a promotion that mentions an amount can set off the bank-changed check. it only ever suggests re-learning and never swaps a parser by itself.
 - a subscription needs 3 charges before it appears.
+- the monthly report groups spending by place, such as CORNER SHOP, not by kind, such as food. you can't ask finch questions about your money yet.
 - the inbox belongs to one person with one token. on the live demo every visitor shares a token, so you may spot texts someone else pasted.
