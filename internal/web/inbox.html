@@ -36,6 +36,8 @@ dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 } dt {
 /* each heading sits in a dashed box, like the island view */
 h1, h2 { display:inline-block; border:3px dashed var(--ink); padding:.2em .45em .25em }
 .theme { font:inherit; font-size:.9em; width:auto; margin:0; padding:2px 10px; cursor:pointer; background:transparent; color:inherit; border:2px solid currentColor; border-radius:0; box-shadow:none }
+.shot { display:block; max-width:220px; margin-top:8px; border:2px solid currentColor }
+.link { margin-bottom:18px } .good { color:#4fd16b } .warn { color:#f2b134 }
 </style>
 </head>
 <body>
@@ -53,6 +55,7 @@ h1, h2 { display:inline-block; border:3px dashed var(--ink); padding:.2em .45em 
 </form>
 <section id="out" role="status" hidden></section>
 <div id="changes" hidden></div>
+<h2><span class="mark rose">links in texts</span></h2><div id="links"></div>
 <h2><span class="mark gold">subscriptions</span></h2><div id="subs"></div>
 <h2><span class="mark">monthly report</span></h2><div id="report"></div>
 <h2><span class="mark mint">teach a new bank</span></h2><div id="teach"></div>
@@ -104,8 +107,30 @@ async function refresh() {
       el("p", { className: "dim" }, c.alerts.length < 2 ? "their texts were deleted after 30 days. paste 2 new ones to re-learn." : `re-learning sends these ${c.alerts.length} texts to claude to draft answers. you check them, then finch evolves again, keeping the old texts so it still reads both.`), go, msg);
   }));
   await report();
+  await showLinks();
   await teach(list);
   $("recent").replaceChildren(...(list.length ? list.slice(-10).reverse().map(a => el("section", {}, el("p", { className: "dim" }, a.text || "original text deleted"), facts(a), tools(a))) : [el("p", { className: "dim" }, "none yet")]));
+}
+// showLinks lists links found in texts and what the scout saw when it opened them.
+const shots = {};
+async function showLinks() {
+  const list = await call("GET", "/links");
+  const label = { scam: "scam", careful: "be careful", fine: "looks fine" }, colour = { scam: "bad", careful: "warn", fine: "good" };
+  if (!list.length) return $("links").replaceChildren(el("p", { className: "dim" }, "none yet. when a text has a link, finch opens it in a throwaway browser on its own sprite, never on your phone, and says what it does."));
+  $("links").replaceChildren(...list.map(l => {
+    const img = el("img", { alt: "what the page looked like", className: "shot" });
+    if (l.screenshot) (async () => {
+      if (!shots[l.id]) { const r = await fetch(`/links/${l.id}/shot`, { headers: { "X-Finch-Token": token } }); if (r.ok) shots[l.id] = URL.createObjectURL(await r.blob()); }
+      if (shots[l.id]) img.src = shots[l.id];
+    })();
+    return el("section", { className: "link" },
+      el("div", {}, el("strong", { className: colour[l.verdict] || "" }, l.status === "pending" ? "checking…" : label[l.verdict] || l.verdict), " ", el("code", {}, l.url)),
+      l.final_url && l.final_url.replace(/\/$/, "") !== l.url.replace(/\/$/, "") ? el("div", { className: "dim" }, "ends up at " + l.final_url) : null,
+      ...(l.reasons || []).map(r => el("div", {}, r)),
+      l.note ? el("p", {}, el("em", {}, l.note)) : null,
+      l.screenshot ? img : null);
+  }));
+  if (list.some(l => l.status === "pending")) setTimeout(() => showLinks().catch(() => {}), 3000);
 }
 // report shows a month's sums, worked out by code, and the naturalist's note.
 let reportMonth = "";
@@ -240,6 +265,12 @@ function tryIt() {
       const acc = (await call("GET", "/accounts")).find(a => a.bank === "gh-bank" && a.account === "1234" && a.balance != null), left = (acc ? acc.balance : 900) - 49;
       await call("POST", "/alerts", { sender: "GH Bank", text: `Acct: xxxx1234\nDate: ${when}\nDesc: SAMPLE MUSIC\nAmt: GHS49.00 DR\nAvail.Bal: GHS${left.toFixed(2)}` });
       $("subs").scrollIntoView({ behavior: "smooth" }); })],
+    ["a scam text", "a made-up \"your wallet is on hold\" text with a link to a test scam page. finch opens the link on its own sprite and, a few seconds later, says what it found under links in texts.", () => act(async () => {
+      await call("POST", "/alerts", { sender: "pasted", text: `sample wallet: your account is on hold. confirm your pin within 24 hours or lose your balance: ${location.origin}/test/scam?ref=${ref()}` });
+      $("links").scrollIntoView({ behavior: "smooth" }); })],
+    ["a text with a normal link", "a made-up text with a link to an ordinary page, so you can see what \"looks fine\" means.", () => act(async () => {
+      await call("POST", "/alerts", { sender: "pasted", text: `your statement for ${new Date().toISOString().slice(0, 7)} is ready. read more at https://example.com` });
+      $("links").scrollIntoView({ behavior: "smooth" }); })],
     ["6 texts from a bank finch has never seen", "they wait under \"teach a new bank\". tick them, name the bank, and claude drafts the answers for you to check. then finch evolves a parser for it, which takes a few minutes.", () => act(async () => {
       const r = ref();
       await send("pasted", [`Wallet: You have received ${n()}.00 GHS from KOFI. New balance: 2${n()}.40 GHS. Ref: ${r}`,

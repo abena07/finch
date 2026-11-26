@@ -13,11 +13,15 @@ import (
 
 	"github.com/abena07/finch/internal/alerts"
 	"github.com/abena07/finch/internal/awake"
+	"github.com/abena07/finch/internal/creature"
 	"github.com/abena07/finch/internal/dataset"
 	"github.com/abena07/finch/internal/evolve"
+	"github.com/abena07/finch/internal/links"
+	"github.com/abena07/finch/internal/scout"
 	"github.com/abena07/finch/internal/store"
 	"github.com/abena07/finch/internal/teach"
 	"github.com/abena07/finch/internal/web"
+	sprites "github.com/superfly/sprites-go"
 )
 
 func serveCmd(ctx context.Context, args []string) (err error) {
@@ -31,6 +35,7 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 	creatureName := fs.String("creature", "", "creature sprite to run parsers in")
 	limit := fs.Duration("limit", 10*time.Minute, "time limit per run")
 	resume := fs.Bool("resume", true, "resume unfinished runs at startup")
+	scoutName := fs.String("scout", "", "sprite with internet but no secrets that opens links from texts; none means links are not checked")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -57,6 +62,21 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 	engine := &evolve.Engine{Store: st, Runner: run, LLM: client}
 	inbox := alerts.New(st, run, awake.Hold)
 	work.Go(func() { inbox.Work(ctx) })
+	daily, _ := strconv.Atoi(os.Getenv("FINCH_DAILY_TOKENS"))
+	if *scoutName != "" {
+		m, err := creature.NewSprite(sprites.New(os.Getenv("SPRITES_TOKEN")), *scoutName)
+		if err != nil {
+			return err
+		}
+		checker := links.New(st, &scout.Scout{M: m}, client)
+		checker.Hold = awake.Hold
+		checker.Allowed = func() bool {
+			used, err := st.TokensSince(time.Now().Add(-24 * time.Hour))
+			return err == nil && (daily <= 0 || used < daily)
+		}
+		inbox.OnAdd = func(a *store.Alert) { checker.Queue(a.ID, a.Text) }
+		work.Go(func() { checker.Work(ctx) })
+	}
 	busy := make(chan struct{}, 1)
 	evolveBank := func(name string) {
 		bank, err := dataset.Load(*dir, name)
@@ -110,7 +130,6 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 		}
 	}
 
-	daily, _ := strconv.Atoi(os.Getenv("FINCH_DAILY_TOKENS"))
 	app := &web.Server{Store: st, Dir: *dir, Token: os.Getenv("FINCH_API_TOKEN"), Alerts: inbox, Teach: &teach.Service{Store: st, LLM: client, Alerts: inbox, Dir: *dir}, Start: func(b string) error { return start(b) },
 		Demo: os.Getenv("FINCH_DEMO") == "1", DailyTokens: daily}
 	srv := &http.Server{Addr: *addr, Handler: app.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}

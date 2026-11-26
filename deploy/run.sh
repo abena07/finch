@@ -7,4 +7,4 @@ set -a
 . /home/sprite/.finch/env
 set +a
 umask 077
-exec ./finch serve -addr :8080 -db /home/sprite/finch/finch.db -llm claude -creature finch-creature-1
+exec ./finch serve -addr :8080 -db /home/sprite/finch/finch.db -llm claude -creature finch-creature-1 -scout finch-creature-scout
