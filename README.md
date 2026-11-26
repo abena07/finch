@@ -69,7 +69,7 @@ go run ./cmd/finch serve
 curl -X POST -H "Authorization: Bearer $FINCH_API_TOKEN" http://127.0.0.1:8080/evolve/us-card
 ```
 
-open http://127.0.0.1:8080. the page shows scores, the family tree and the notebook, never alert text. code is hidden for banks with private samples. it disconnects after 5 quiet minutes so an open tab cannot keep a sprite awake. unfinished runs resume when the server starts.
+open http://127.0.0.1:8080. each bank is an island and each parser a bird, coloured by accuracy: new ones hatch, weak ones die, and a proof panel shows each step of testing. `/table` has the same data as tables. pages never show alert text. code is hidden for banks with private samples. it disconnects after 5 quiet minutes so an open tab cannot keep a sprite awake. unfinished runs resume when the server starts.
 
 ## read alerts
 

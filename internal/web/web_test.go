@@ -233,7 +233,7 @@ func TestAlertEndpoints(t *testing.T) {
 			t.Errorf("own header %q: %d", tok, res.StatusCode)
 		}
 	}
-	for _, p := range []string{"/", "/inbox", "/api/state", "/events"} {
+	for _, p := range []string{"/", "/table", "/inbox", "/api/state", "/events"} {
 		if _, b := f.get(t, p); strings.Contains(b, "SECRETALERT") || strings.Contains(b, "my bank") {
 			t.Errorf("%s leaks an alert", p)
 		}

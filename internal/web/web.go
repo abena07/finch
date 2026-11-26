@@ -24,6 +24,9 @@ import (
 //go:embed index.html
 var page []byte
 
+//go:embed table.html
+var tablePage []byte
+
 //go:embed inbox.html
 var inboxPage []byte
 
@@ -57,6 +60,7 @@ func (s *Server) Handler() http.Handler {
 	s.streams = make(chan struct{}, 20)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", html(page))
+	mux.HandleFunc("GET /table", html(tablePage))
 	mux.HandleFunc("GET /inbox", html(inboxPage)) // holds no data: it asks for the token
 	mux.HandleFunc("GET /api/state", s.state)
 	mux.HandleFunc("GET /api/creatures/{id}", s.creature)
