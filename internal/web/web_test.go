@@ -195,7 +195,7 @@ func TestAlertEndpoints(t *testing.T) {
 		b, _ := io.ReadAll(res.Body)
 		return res.StatusCode, string(b)
 	}
-	for _, e := range [][2]string{{"POST", "/alerts"}, {"GET", "/alerts"}, {"GET", "/alerts/1"}, {"PUT", "/senders"}, {"GET", "/accounts"}, {"PUT", "/alerts/1"}, {"DELETE", "/alerts/1"}, {"POST", "/suggest"}, {"GET", "/drafts"}, {"POST", "/drafts"}, {"POST", "/drafts/1/approve"}, {"DELETE", "/drafts/1"}} {
+	for _, e := range [][2]string{{"POST", "/alerts"}, {"GET", "/alerts"}, {"GET", "/alerts/1"}, {"PUT", "/senders"}, {"GET", "/accounts"}, {"PUT", "/alerts/1"}, {"DELETE", "/alerts/1"}, {"POST", "/suggest"}, {"GET", "/drafts"}, {"POST", "/drafts"}, {"POST", "/drafts/1/approve"}, {"DELETE", "/drafts/1"}, {"GET", "/subscriptions"}, {"PUT", "/subscriptions"}} {
 		if c, _ := call(e[0], e[1], "Bearer wrong", "{}"); c != 401 {
 			t.Errorf("%v without token: %d", e, c)
 		}

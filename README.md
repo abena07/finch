@@ -73,7 +73,7 @@ open http://127.0.0.1:8080. the page shows scores, the family tree and the noteb
 
 ## read alerts
 
-send a text to `POST /alerts`, and link each sender to a bank with `PUT /senders`. the bank's parser reads it, with no llm. if there is no parser yet, the alert waits. once 6 texts from a new bank are waiting, `/inbox` can ask claude to draft their answers. you check them, then finch evolves a parser. drafting sends those texts to claude, and nothing is sent until you press the button. `GET /alerts` shows what was read and `GET /accounts` shows the latest balance the bank stated for each account. all of these need the token. or open `/inbox` and paste a text. see [forwarding texts from an iphone](docs/ios-shortcut.md).
+send a text to `POST /alerts`, and link each sender to a bank with `PUT /senders`. the bank's parser reads it, with no llm. if there is no parser yet, the alert waits. once 6 texts from a new bank are waiting, `/inbox` can ask claude to draft their answers. you check them, then finch evolves a parser. drafting sends those texts to claude, and nothing is sent until you press the button. `GET /alerts` shows what was read and `GET /accounts` shows the latest balance the bank stated for each account, and `GET /subscriptions` lists payments that repeat about monthly: when the next is due, when the price changes, when one is late, and when one is charged after you marked it cancelled. all of these need the token. or open `/inbox` and paste a text. see [forwarding texts from an iphone](docs/ios-shortcut.md).
 
 ## run it on sprites
 

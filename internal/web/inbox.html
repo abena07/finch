@@ -36,6 +36,7 @@ dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 } dt {
 <button>read it</button>
 </form>
 <section id="out" role="status" hidden></section>
+<h2>subscriptions</h2><div id="subs"></div>
 <h2>teach a new bank</h2><div id="teach"></div>
 <h2>accounts</h2><div id="accounts"></div>
 <h2>recent</h2><div id="recent"></div>
@@ -68,6 +69,13 @@ function facts(a) {
 async function refresh() {
   const [acc, list] = await Promise.all([call("GET", "/accounts"), call("GET", "/alerts")]);
   $("accounts").replaceChildren(...(acc.length ? acc.map(a => el("section", {}, el("strong", {}, a.bank + (a.account ? " · " + a.account : "")), el("div", {}, money(a.balance, a.currency) + (a.as_of ? ", as of " + a.as_of : "")), ...(a.warnings || []).map(w => el("div", { className: "bad" }, w)))) : [el("p", { className: "dim" }, "none yet")]));
+  const subs = await call("GET", "/subscriptions");
+  $("subs").replaceChildren(...(subs.length ? subs.map(s => {
+    const b = el("button", { type: "button", className: "plain" }, s.cancelled ? "i didn't cancel it" : "i cancelled this");
+    b.onclick = () => act(() => call("PUT", "/subscriptions", { key: s.key, cancelled: !s.cancelled }));
+    return el("section", {}, el("strong", {}, s.name), el("div", {}, `about ${money(s.usual, s.currency)} every ${s.every_days} days · ${s.charges} charges · ` + (s.cancelled ? `cancelled ${s.cancelled}` : `next around ${s.next_due}`)),
+      ...(s.notes || []).map(n => el("div", { className: "bad" }, n)), el("div", { className: "tools" }, b));
+  }) : [el("p", { className: "dim" }, "none found yet. finch needs 3 charges about a month apart.")]));
   await teach(list);
   $("recent").replaceChildren(...(list.length ? list.slice(-10).reverse().map(a => el("section", {}, el("p", { className: "dim" }, a.text || "original text deleted"), facts(a), tools(a))) : [el("p", { className: "dim" }, "none yet")]));
 }

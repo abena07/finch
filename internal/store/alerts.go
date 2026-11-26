@@ -230,3 +230,34 @@ func (s *Store) AlertCounts() (map[string]int, error) {
 	}
 	return out, rows.Err()
 }
+
+const subSchema = `CREATE TABLE IF NOT EXISTS cancelled (key TEXT PRIMARY KEY, at INTEGER NOT NULL);`
+
+// Cancelled returns the subscriptions marked cancelled, with when.
+func (s *Store) Cancelled() (map[string]time.Time, error) {
+	rows, err := s.db.Query(`SELECT key,at FROM cancelled`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]time.Time{}
+	for rows.Next() {
+		var k string
+		var at int64
+		if err := rows.Scan(&k, &at); err != nil {
+			return nil, err
+		}
+		out[k] = time.UnixMilli(at)
+	}
+	return out, rows.Err()
+}
+
+// SetCancelled marks a subscription cancelled at a time, or not cancelled.
+func (s *Store) SetCancelled(key string, at time.Time, cancelled bool) error {
+	if !cancelled {
+		_, err := s.db.Exec(`DELETE FROM cancelled WHERE key=?`, key)
+		return err
+	}
+	_, err := s.db.Exec(`INSERT INTO cancelled(key,at) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET at=excluded.at`, key, at.UnixMilli())
+	return err
+}
