@@ -5,41 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>finch</title>
 <style>
-:root { --sea:#cfe3e4; --sea2:#bcd6d8; --sand:#efe3c4; --land:#9fbf86; --land2:#86aa6f; --ink:#24302a; --dim:#5d6b63; --card:#fffdf7; --line:#d9d2bf; --good:#2f7d5b; --mid:#c08a2c; --bad:#b4473a }
-@media (prefers-color-scheme: dark) { :root { --sea:#13262a; --sea2:#183035; --sand:#5b5440; --land:#3e5a3b; --land2:#344d32; --ink:#e7ece8; --dim:#9aa9a0; --card:#1b2421; --line:#33403a; --good:#61bd8f; --mid:#d9a64c; --bad:#e07b6d } }
+:root { --bg:#14141f; --panel:#f4f0e6; --ink:#14141f; --dim:#5c5a66; --edge:#14141f; --good:#2f9e4f; --mid:#c98a12; --bad:#c43c2b; --sea:#2b4c7e }
 * { box-sizing:border-box }
-body { margin:0; background:var(--sea); color:var(--ink); font:15px/1.5 system-ui,sans-serif }
+body { margin:0; background:var(--bg); color:var(--panel); font:14px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace }
 header { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; padding:16px 16px 0; max-width:1200px; margin:0 auto }
-h1 { margin:0; font:600 28px/1.1 Georgia,serif } header p { margin:0; color:var(--dim) } header a { color:var(--dim) }
+h1 { margin:0; font-size:26px; letter-spacing:4px; text-transform:uppercase; color:#f7c548; text-shadow:3px 3px 0 #c43c2b }
+header p { margin:0; color:#a9a6b5; text-transform:lowercase } header a { color:#9ec9e6 }
 main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; max-width:1200px; margin:0 auto; padding:12px 16px 40px }
 @media (max-width:860px) { main { grid-template-columns:1fr } }
-#map { width:100%; height:auto; display:block; border-radius:16px; background:radial-gradient(circle at 30% 20%, var(--sea), var(--sea2)) }
-aside { display:flex; flex-direction:column; gap:12px; min-width:0 }
-.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; overflow-wrap:anywhere }
-.card h2 { margin:0 0 6px; font:600 17px Georgia,serif } .dim { color:var(--dim) } .small { font-size:13px }
-.tag { border:1px solid var(--mid); color:var(--mid); border-radius:4px; padding:0 6px; font-size:12px; white-space:nowrap }
+.screen { border:4px solid #f4f0e6; box-shadow:6px 6px 0 #c43c2b; background:var(--sea); line-height:0 }
+canvas { width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; cursor:pointer; display:block }
+aside { display:flex; flex-direction:column; gap:14px; min-width:0 }
+.card { background:var(--panel); color:var(--ink); border:3px solid var(--edge); box-shadow:5px 5px 0 #2b4c7e; padding:10px 12px; overflow-wrap:anywhere }
+.card h2 { margin:0 0 6px; font-size:14px; letter-spacing:2px; text-transform:uppercase }
+.dim { color:var(--dim) } .small { font-size:12px }
+.tag { background:var(--mid); color:var(--ink); padding:0 5px; font-size:11px; text-transform:uppercase; white-space:nowrap }
 ol.proof { list-style:none; margin:6px 0 0; padding:0 } ol.proof li { display:flex; gap:8px; padding:3px 0; color:var(--dim) }
-ol.proof li.done { color:var(--ink) } ol.proof li.now { color:var(--ink); font-weight:600 } ol.proof li.fail { color:var(--bad) }
-ol.proof .mark { width:18px; flex:none; text-align:center }
-blockquote { margin:4px 0; font:italic 15px/1.45 Georgia,serif }
-pre { font:12px/1.5 ui-monospace,monospace; overflow:auto; max-height:360px; margin:6px 0 0 } .add { color:var(--good) } .del { color:var(--bad) }
-.island { cursor:pointer } .island:focus-visible { outline:none } .island:focus-visible .shore { stroke:var(--ink); stroke-width:3 }
-.shore { fill:var(--sand) } .land { fill:var(--land) } .hill { fill:var(--land2) }
-.label { font:600 15px Georgia,serif; fill:var(--ink); text-anchor:middle } .sub { font:12px system-ui; fill:var(--dim); text-anchor:middle }
-.bird { cursor:pointer; transition:opacity .8s, transform .8s } .bird .body { stroke:var(--ink); stroke-width:1.2 } .bird .beak { fill:#e2b33c; stroke:var(--ink); stroke-width:1 }
-.bird.dead { opacity:.18 } .bird.picked .body { stroke-width:3 }
-.hatch { animation:hatch .9s ease-out } @keyframes hatch { from { transform:scale(0) } 60% { transform:scale(1.25) } to { transform:scale(1) } }
-.fall { animation:fall 1.4s ease-in forwards } @keyframes fall { to { transform:translateY(26px) rotate(80deg); opacity:.18 } }
-.thinking { animation:bob 1s ease-in-out infinite alternate } @keyframes bob { to { transform:translateY(-4px) } }
-.wave { fill:none; stroke:var(--card); stroke-opacity:.35; stroke-width:2; animation:drift 9s linear infinite } @keyframes drift { to { transform:translateX(-80px) } }
-.egg { fill:var(--card); stroke:var(--ink); stroke-width:1.2 }
-@media (prefers-reduced-motion: reduce) { .hatch, .fall, .thinking, .wave { animation:none } .bird { transition:none } }
+ol.proof li.done { color:var(--ink) } ol.proof li.now { color:var(--ink); font-weight:700 } ol.proof li.fail { color:var(--bad) }
+ol.proof .mark { width:16px; flex:none; text-align:center }
+blockquote { margin:4px 0; font-style:italic }
+pre { font:11px/1.5 ui-monospace,monospace; overflow:auto; max-height:340px; margin:6px 0 0; background:#14141f; color:#f4f0e6; padding:8px } .add { color:#7ee08f } .del { color:#ff8a7a }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap }
+.sr button:focus { position:fixed; left:16px; bottom:16px; width:auto; height:auto; clip:auto; background:#f7c548; color:#14141f; border:3px solid #14141f; padding:6px 10px; font:inherit; z-index:9 }
 </style>
 </head>
 <body>
 <header><h1>finch</h1><p>one ancestor, a parser for every bank. <span id="live" role="status">connecting</span> · <a href="/table">table view</a></p></header>
 <main>
-  <svg id="map" viewBox="0 0 1000 640" role="img" aria-label="islands, one per bank, with their finches"></svg>
+  <div class="screen"><canvas id="map" width="320" height="200" role="img" aria-label="islands, one per bank, with their finches"></canvas></div>
+  <div class="sr" id="keys" aria-label="islands and finches"></div>
   <aside>
     <section class="card" id="island"><h2>pick an island</h2><p class="dim">each island is a bank. each bird is a parser that reads that bank's texts. colour is accuracy, size is how much code it has.</p></section>
     <section class="card"><h2>proof</h2><p class="dim small">no finch is trusted until it is tested in a sealed sprite, with no internet.</p><ol class="proof" id="proof"></ol></section>
@@ -58,72 +52,122 @@ function rng(seed) { return () => (seed = Math.imul(seed ^ seed >>> 15, 22468225
 const colour = x => x >= .95 ? "var(--good)" : x >= .7 ? "var(--mid)" : "var(--bad)";
 let state = null, picked = null, pickedFinch = null, seen = new Map(), source = null, timer = null;
 
-// a blob island shape that is always the same for a bank
-function blob(cx, cy, r, seed, k) {
-  const R = rng(seed), n = 11, pts = [];
-  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, rr = r * k * (0.82 + R() * 0.3); pts.push([cx + Math.cos(a) * rr * 1.25, cy + Math.sin(a) * rr * 0.8]); }
-  let d = "";
-  for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; d += (i ? " Q" : "M" + ((pts[n - 1][0] + p[0]) / 2) + " " + ((pts[n - 1][1] + p[1]) / 2) + " Q") + p[0] + " " + p[1] + " " + m[0] + " " + m[1]; }
-  return d + "Z";
-}
 function latest(b) { return (b.runs || [])[0]; }
 function leader(run) { const ok = (run.creatures || []).filter(c => c.status === "scored"); return ok.find(c => c.id === run.best) || ok.sort((a, b) => b.train - a.train)[0]; }
 function about(b) { const r = latest(b); return !r ? "not evolved yet" : r.status === "running" ? "evolving" : b.ready ? "learned" : "stopped short"; }
-
-function bird(c, x, y, run, fresh) {
-  const R = rng(hash(c.id)), s = 0.75 + Math.min(1, c.size / 6000) * 0.6, beak = 6 + Math.floor(R() * 3) * 3, flip = R() < 0.5 ? -1 : 1;
-  const scored = c.status === "scored", fill = scored ? colour(c.train) : c.status === "stillborn" ? "var(--line)" : "var(--card)";
-  const g = sv("g", { class: "bird", tabindex: 0, role: "button", "aria-label": `finch ${c.id}, ` + (scored ? `${pct(c.train)} on practice texts` : c.status === "hatched" ? "being tested" : "did not hatch") + (c.alive ? "" : ", died") });
-  const inner = sv("g", { transform: `translate(${x} ${y}) scale(${flip * s} ${s})` });
-  if (c.status === "hatched") inner.append(sv("ellipse", { class: "egg", rx: 9, ry: 12 }));
-  else inner.append(
-    sv("path", { class: "body", fill, d: "M-12 2 C-12 -10 6 -12 10 -4 C13 2 8 10 -2 10 C-8 10 -12 7 -12 2 Z" }),
-    sv("path", { d: "M-12 2 L-20 -4 L-19 6 Z", fill, stroke: "var(--ink)", "stroke-width": 1 }),
-    sv("path", { class: "beak", d: `M10 -5 L${10 + beak} -2 L10 1 Z` }),
-    sv("circle", { cx: 5, cy: -5, r: 1.6, fill: "var(--ink)" }),
-    sv("path", { d: "M-2 10 L-3 15 M3 10 L3 15", stroke: "var(--ink)", "stroke-width": 1.2 }));
-  if (c.id === run.best) inner.append(sv("path", { d: "M-4 -14 L-1 -19 L2 -14 L5 -19 L8 -14 Z", fill: "#e2b33c", stroke: "var(--ink)", "stroke-width": 0.8 }));
-  g.append(inner);
-  const was = seen.get(c.id);
-  if (fresh && !was) inner.classList.add("hatch");
-  else if (c.status === "hatched") inner.classList.add("thinking");
-  if (!c.alive && c.status === "scored") { if (fresh && was && was.alive) inner.classList.add("fall"); else g.classList.add("dead"); }
-  if (c.id === pickedFinch) g.classList.add("picked");
-  const pick = e => { e.stopPropagation(); pickedFinch = c.id; picked = run.bank; draw(); showFinch(c, run); };
-  g.onclick = pick; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e); } };
-  return g;
+// ---------- pixel art ----------
+const W = 320, H = 200, ctx = $("map").getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PAL = { k: "#14141f", w: "#f4f0e6", y: "#f7c548", s: "#e8cf8a", S: "#c9a95c", g: "#5fa04e", G: "#3f7a3a", f: "#9ec9e6", a: "#2b4c7e", A: "#3d6aa8", x: "#7a7f8c" };
+const BODY = x => x >= .95 ? "#4fd16b" : x >= .7 ? "#f2b134" : "#e0533d";
+const BIRD = ["....kkk....", "...kbbbk...", "..kbbbbkkyy", "kkbbbbbbk..", "kbbbbbbbk..", ".kkbbbbk...", "...kkkk....", "...k..k...."];
+const EGG = ["..kk..", ".kwwk.", "kwwwwk", "kwwwwk", "kwwwwk", "kwwwwk", ".kwwk.", "..kk.."];
+const CROWN = ["y.y.y", "yyyyy"];
+const FONT = {A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"1000110010111001001010001",L:"100100100100111",M:"1000111011101011000110001",N:"1000111001101011001110001",O:"010101101101010",P:"110101110100100",Q:"010101101110011",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"1000110001101011101110001",X:"101101010101101",Y:"101101010010010",Z:"111001010100111","0":"111101101101111","1":"010110010010111","2":"110001010100111","3":"110001010001110","4":"101101111001001","5":"111100110001110","6":"011100111101111","7":"111001010010010","8":"111101111101111","9":"111101111001110","-":"000000111000000","%":"101001010100101",":":"000010000010000",".":"000000000000010","?":"110001010000010"," ":"000000000000000"};
+function sprite(rows, x, y, colours, flip, flipY) {
+  rows.forEach((row, r) => [...row].forEach((ch, c) => {
+    if (ch === ".") return;
+    ctx.fillStyle = colours[ch] || PAL[ch];
+    ctx.fillRect(Math.round(x + (flip ? row.length - 1 - c : c)), Math.round(y + (flipY ? rows.length - 1 - r : r)), 1, 1);
+  }));
 }
+function text(str, x, y, colour) {
+  str = String(str).toUpperCase();
+  const glyph = ch => FONT[ch] || FONT["?"], wide = g => g.length === 25 ? 5 : 3;
+  const w = [...str].reduce((t, ch) => t + wide(glyph(ch)) + 1, -1); x = Math.round(x - w / 2);
+  ctx.fillStyle = colour;
+  for (const ch of str) { const g = glyph(ch), gw = wide(g); for (let p = 0; p < g.length; p++) if (g[p] === "1") ctx.fillRect(x + p % gw, y + Math.floor(p / gw), 1, 1); x += gw + 1; }
+  return w;
+}
+function plate(str, x, y) { const w = [...String(str).toUpperCase()].reduce((t, ch) => t + ((FONT[ch] || "").length === 25 ? 6 : 4), -1); ctx.fillStyle = PAL.k; ctx.fillRect(Math.round(x - w / 2) - 2, y - 2, w + 4, 9); text(str, x, y, PAL.w); }
 
-function draw(fresh) {
-  const map = $("map"); map.replaceChildren();
-  for (let i = 0; i < 6; i++) map.append(sv("path", { class: "wave", d: `M${-40 + (i * 157) % 900} ${60 + i * 100} q20 -8 40 0 t40 0 t40 0`, style: `animation-delay:-${i * 1.7}s` }));
-  const banks = [...state.banks].sort((a, b) => a.name.localeCompare(b.name));
-  const items = banks.map(b => ({ b })); if (state.unknown_alerts) items.push({ unknown: state.unknown_alerts });
-  const cols = Math.min(3, Math.max(1, Math.ceil(Math.sqrt(items.length)))), rows = Math.ceil(items.length / cols), cw = 1000 / cols, ch = 640 / rows;
-  items.forEach((it, i) => {
-    const col = i % cols, row = Math.floor(i / cols), j = rng(hash(it.b ? it.b.name : "unknown"));
-    const cx = cw * (col + 0.5) + (j() - 0.5) * cw * 0.18, cy = ch * (row + 0.5) + (j() - 0.5) * ch * 0.12;
-    const vol = it.b ? it.b.train + it.b.holdout + it.b.alerts : it.unknown, r = Math.min(cw, ch * 1.4) * (0.22 + Math.min(0.12, Math.sqrt(vol) * 0.012));
-    const name = it.b ? it.b.name : "unknown shore", seed = hash(name);
-    const g = sv("g", { class: "island", tabindex: 0, role: "button", "aria-label": it.b ? `${name}, ${about(it.b)}` : `${it.unknown} texts from banks finch does not know yet` });
-    g.append(sv("path", { class: "shore", d: blob(cx, cy, r, seed, 1.08) }), sv("path", { class: "land", d: blob(cx, cy - 3, r, seed, 0.9) }), sv("path", { class: "hill", d: blob(cx - r * 0.25, cy - r * 0.2, r * 0.35, seed + 1, 0.9) }));
-    const run = it.b && latest(it.b);
+let layout = [], birds = [], tick = 0, born = new Map(), fell = new Map();
+function island(cx, cy, r, seed, glow) {
+  const R = rng(seed), k = 2 + Math.floor(R() * 3), ph = R() * 6, k2 = 4 + Math.floor(R() * 3), ph2 = R() * 6;
+  const edge = t => r * (0.86 + 0.1 * Math.sin(k * t + ph) + 0.05 * Math.sin(k2 * t + ph2));
+  for (let y = -r - 3; y <= r + 3; y++) for (let x = -r * 1.4 - 3; x <= r * 1.4 + 3; x++) {
+    const d = Math.hypot(x / 1.35, y), e = edge(Math.atan2(y, x / 1.35));
+    let c = null;
+    if (d < e * 0.78) c = (hash(Math.floor(cx + x) * 31 + Math.floor(cy + y) * 7 + seed) % 9 === 0 || (d < e * 0.35 && y < 0)) ? PAL.G : PAL.g;
+    else if (d < e * 0.9) c = y > e * 0.3 ? PAL.S : PAL.s;
+    else if (d < e * 1.02) c = glow ? PAL.y : PAL.f;
+    if (c) { ctx.fillStyle = c; ctx.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1); }
+  }
+}
+function sea() {
+  ctx.fillStyle = PAL.a; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = PAL.A;
+  for (let i = 0; i < 26; i++) { const R = rng(i * 977 + 3), y = Math.floor(R() * H), x = (Math.floor(R() * W) - (still ? 0 : tick / 6)) % (W + 20); const xx = x < -10 ? x + W + 20 : x; ctx.fillRect(Math.round(xx), y, 4, 1); ctx.fillRect(Math.round(xx) + 4, y - 1, 3, 1); }
+}
+function frame() {
+  if (!state) return;
+  tick++; sea(); birds = [];
+  const now = performance.now();
+  for (const L of layout) {
+    island(L.cx, L.cy, L.r, L.seed, L.name === picked);
+    const run = L.b && latest(L.b);
     if (run) {
-      const shown = (run.creatures || []).filter(c => c.alive || c.gen === Math.max(...run.creatures.map(c => c.gen)) || c.id === pickedFinch);
-      shown.forEach((c, k) => { const a = k / shown.length * Math.PI * 2 + 0.4, rr = r * (shown.length > 1 ? 0.55 : 0); g.append(bird(c, cx + Math.cos(a) * rr * 1.2, cy + Math.sin(a) * rr * 0.55 - 4, Object.assign(run, { bank: name }), fresh)); });
+      const top = Math.max(...run.creatures.map(c => c.gen));
+      const shown = run.creatures.filter(c => c.alive || c.gen === top || c.id === pickedFinch).slice(-9);
+      shown.forEach((c, i) => {
+        const cols = Math.min(shown.length, 3), row = Math.floor(i / 3), col = i % 3, span = Math.min(L.r * 1.6, cols * 16);
+        let x = L.cx - span / 2 + (cols > 1 ? col * span / (cols - 1) : span / 2) - 5, y = L.cy - L.r * 0.45 + row * 11 - 4;
+        const flip = hash(c.id) % 2 === 0, scored = c.status === "scored";
+        if (c.status === "hatched") { const wob = still ? 0 : (tick >> 3) % 2; sprite(EGG, x + 2 + wob, y, {}); birds.push({ c, run, x, y, w: 11, h: 8 }); return; }
+        if (c.status === "stillborn") { sprite(EGG, x + 2, y, { w: PAL.x }); return; }
+        let alpha = 1, dy = 0, upside = false;
+        const b0 = born.get(c.id); if (b0 && now - b0 < 600 && !still) dy = -Math.round(Math.sin((now - b0) / 600 * Math.PI) * 4);
+        if (!c.alive && scored) { const f0 = fell.get(c.id); const t = f0 && !still ? Math.min(1, (now - f0) / 1200) : 1; dy = Math.round(t * 5); alpha = 1 - t * 0.65; upside = t > 0.5; }
+        if (c.id === pickedFinch) { ctx.fillStyle = PAL.y; ctx.fillRect(x - 1, y + 9, 13, 1); }
+        ctx.globalAlpha = alpha; sprite(BIRD, x, y + dy, { b: scored ? (c.alive ? BODY(c.train) : PAL.x) : PAL.w }, flip, upside); ctx.globalAlpha = 1;
+        if (c.id === run.best) sprite(CROWN, x + 3 + (flip ? 0 : 0), y + dy - 3, {});
+        birds.push({ c, run, x, y, w: 11, h: 8 });
+      });
     } else {
-      const n = Math.min(it.unknown || 1, 6);
-      for (let k = 0; k < n; k++) g.append(sv("ellipse", { class: "egg", cx: cx - (n - 1) * 9 + k * 18, cy, rx: 6, ry: 8 }));
+      const n = Math.min(L.unknown || 1, 5);
+      for (let i = 0; i < n; i++) sprite(EGG, L.cx - n * 4 + i * 8, L.cy - 6 + (still ? 0 : (tick >> 4) % 2 * (i % 2)), {});
     }
-    const t = run && leader(run);
-    g.append(sv("text", { class: "label", x: cx, y: cy + r * 0.8 + 16 }, name), sv("text", { class: "sub", x: cx, y: cy + r * 0.8 + 32 }, it.b ? about(it.b) + (t ? ` · ${pct(t.train)} practice, ${pct(t.holdout)} hidden` : "") : `${it.unknown} texts waiting`));
-    const pick = () => { picked = name; pickedFinch = null; $("finch").hidden = true; draw(); };
-    g.onclick = pick; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
-    map.append(g);
-  });
-  for (const b of state.banks) for (const c of ((latest(b) || {}).creatures || [])) seen.set(c.id, { alive: c.alive, status: c.status });
-  side();
+    plate(L.name, L.cx, L.cy + L.r + 4);
+    const run2 = L.b && latest(L.b), t = run2 && leader(run2);
+    text(L.b ? (t ? pct(t.train) + " " + pct(t.holdout) : about(L.b)) : L.unknown + " waiting", L.cx, L.cy + L.r + 13, t ? BODY(t.train) : PAL.f);
+  }
+  if (!still) requestAnimationFrame(frame);
 }
+function draw(fresh) {
+  const banks = [...state.banks].sort((a, b) => a.name.localeCompare(b.name));
+  const items = banks.map(b => ({ b, name: b.name })); if (state.unknown_alerts) items.push({ unknown: state.unknown_alerts, name: "unknown shore" });
+  const cols = Math.min(3, Math.max(1, Math.ceil(Math.sqrt(items.length)))), rows = Math.ceil(items.length / cols), cw = W / cols, ch = H / rows;
+  layout = items.map((it, i) => {
+    const j = rng(hash(it.name)), vol = it.b ? it.b.train + it.b.holdout + it.b.alerts : it.unknown;
+    return { ...it, seed: hash(it.name), cx: cw * (i % cols + 0.5) + (j() - 0.5) * cw * 0.15, cy: ch * (Math.floor(i / cols) + 0.42), r: Math.min(cw * 0.3, ch * 0.3) * (0.85 + Math.min(0.25, Math.sqrt(vol) * 0.03)) };
+  });
+  const now = performance.now();
+  for (const b of state.banks) for (const c of ((latest(b) || {}).creatures || [])) {
+    const was = seen.get(c.id);
+    if (fresh && (!was || was.status === "hatched") && c.status === "scored") born.set(c.id, now);
+    if (fresh && was && was.alive && !c.alive) fell.set(c.id, now);
+    seen.set(c.id, { alive: c.alive, status: c.status });
+  }
+  keys(); side();
+  if (still || !drawing) { drawing = true; frame(); }
+}
+let drawing = false;
+function keys() {
+  // the same choices as buttons, for keyboards and screen readers
+  const list = [];
+  for (const L of layout) {
+    list.push(el("button", { type: "button", onclick: () => pickIsland(L.name) }, `island ${L.name}: ${L.b ? about(L.b) : L.unknown + " texts waiting"}`));
+    if (L.name === picked && L.b && latest(L.b)) for (const c of latest(L.b).creatures.filter(c => c.alive)) list.push(el("button", { type: "button", onclick: () => pickBird(c, latest(L.b)) }, `finch ${c.id}: ${c.status === "scored" ? pct(c.train) + " on practice" : c.status}`));
+  }
+  $("keys").replaceChildren(...list);
+}
+function pickIsland(name) { picked = name; pickedFinch = null; $("finch").hidden = true; draw(); if (still) frame(); }
+function pickBird(c, run) { picked = run.bank || picked; pickedFinch = c.id; draw(); showFinch(c, run); if (still) frame(); }
+$("map").onclick = e => {
+  const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  const hit = birds.find(B => x >= B.x - 1 && x <= B.x + B.w + 1 && y >= B.y - 3 && y <= B.y + B.h + 1);
+  const L = layout.find(L => Math.hypot((x - L.cx) / 1.35, y - L.cy) < L.r + 4);
+  if (hit) { hit.run.bank = L ? L.name : picked; pickBird(hit.c, hit.run); } else if (L) pickIsland(L.name); else { pickedFinch = null; $("finch").hidden = true; }
+};
 
 function side() {
   const b = state.banks.find(b => b.name === picked), run = b && latest(b);
@@ -196,7 +240,6 @@ async function connect() {
   source.onmessage = () => { clearTimeout(timer); timer = setTimeout(() => refresh(true).catch(() => {}), 250); };
   source.addEventListener("idle", () => { source.close(); $("live").textContent = "quiet. reload to watch again"; });
 }
-$("map").onclick = () => { pickedFinch = null; $("finch").hidden = true; };
 connect();
 </script>
 </body>
