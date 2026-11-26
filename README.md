@@ -1,57 +1,20 @@
 # finch
 
-finch is a personal agent that learns to read the texts your bank and mobile money send you. i built it on fly.io sprites for the fly.io hacksgiving. it runs on two sprites and reaches claude through the sprites anthropic connector.
-
-claude writes small python parsers. each one is tested in a sealed sprite with no internet, the weak ones die and the best survive, like darwin's finches. the winner then reads that bank's texts with no ai at all: instant, free and private. one ancestor, a parser for every bank.
-
-<!-- demo video: drag finch-demo.mp4 here when editing this file on github.com -->
-
+**one ancestor, a parser for every bank.** finch teaches itself to read the money texts my bank and mobile money send me. claude breeds tiny python parsers, a sealed fly.io sprite puts each one to the test, and only the fittest live on. after that, the winner reads every new text from that bank on its own, with no ai: fast, free and private. made for the fly.io hacksgiving.
 
 https://github.com/user-attachments/assets/2307d3f4-dfc6-42d4-a93c-4a02ecfba882
 
+*a 94-second tour. the pixel art comes from finch's own page, two clips are the real app, every text in it is invented, and the music and sound were composed for it.*
 
-the video is made from the real page's pixel art, plus two clips of the real app. its texts are made up. the music and sound were made for it.
+## the problem
 
-| piece | where it lives |
-|---|---|
-| finch: the island view, inbox, alert reading and evolution | fly.io sprite `finch-nature` |
-| the sealed creature, where every parser claude writes is run | fly.io sprite `finch-creature-1`, no internet |
-| writing parsers, labelling a new bank's texts, the field notebook | claude haiku 5.5, through the sprites anthropic connector |
+three things text me about money: my ghanaian bank, my mobile money wallet and a second bank. none of them agree on how to write it. one says `GHS 50.00 debited from A/C xx1234`, another `Payment made for GHS 30.00 to...`, the third `credited with GHS1,500.00`. most budget apps can't link to accounts like these, so these texts are all the record i have.
 
-## why
+hand-written patterns snap the day a bank rewords a message. handing every text to an llm is slow, costs money each time, and means a model reads my finances forever. finch asks claude for help once per bank, to grow a parser, and then stops asking.
 
-in ghana, my bank, my mobile money and my other bank all text me, and each writes money differently: `GHS 50.00 debited from A/C xx1234`, `Payment made for GHS 30.00 to...`, `credited with GHS1,500.00`. budget apps can't connect to most of these accounts, so the texts are the only record i get. regex breaks when a bank changes a word, and sending every text to an llm is slow, costs money and shares your money life with a model forever. finch uses claude once, to grow a parser, then never again for that bank.
+## the idea
 
-## try it live
-
-open **https://finch-nature-yffy.sprites.app**. it is a demo copy with made-up data. sprites sleep when nobody uses them, so the first request can take around 10 seconds.
-
-1. **the island view.** each island is a bank and each bird a parser. you should see 7 islands. `gh-bank` and `uk-bank` have crowned green birds and say `100% 100%`: practice texts, then hidden texts. the others show an egg and "not evolved yet".
-2. **click `gh-bank`.** this is a ghanaian bank taught from real texts with names and numbers changed. the party shows the two surviving finches, the quest log shows each step of the proof, and the field notebook is the naturalist's write-up of the run. its code is hidden, because its texts are private.
-3. **click `uk-bank`, then a bird.** this bank uses made-up texts, so you can read the python claude wrote and the diff from its parent.
-4. **open the table view** (the link under the title) for the same data as tables.
-5. **open the inbox** (`/inbox`) and enter the demo token from the hacksgiving submission form. the live site is a demo copy with made-up texts, so paste anything. a "try it" box at the top has four buttons:
-   - **a normal bank text** fills the box. press "read it": finch reads it in a few seconds with no ai, and the balance under accounts follows on from the last one.
-   - **the bank changes its wording** sends 2 texts in a new style. a "bank changed?" warning appears with a re-learn button.
-   - **a charge after you cancelled** marks a subscription cancelled, then it charges again. a warning appears under subscriptions.
-   - **6 texts from a bank finch has never seen** puts them under "teach a new bank". tick them, name the bank and send them to claude. check its answers, then save and evolve: a new island appears on the island view and evolves over a few minutes.
-
-   subscriptions already shows a price that went up, a charge that came twice and one that is late, across two accounts. claude use is capped each day, and reading texts never uses it.
-
-## results
-
-real runs with claude haiku 5.5. the uk runs used made-up alerts:
-
-| date | parsers read | practice | hidden | time | cost |
-|---|---|---|---|---|---|
-| november 24 | 7 fields | 41% to 100% (10 alerts) | 43% to 100% (5 alerts) | 78 s | $0.008 |
-| november 25 | 8 fields, with the account | 44% to 100% (14 alerts) | 45% to 100% (7 alerts) | 174 s | $0.018 |
-| november 25 | 8 fields, rwandan mobile money, with names and ids replaced | 15% to 100% (20 alerts) | 20% to 100% (10 alerts) | 233 s | $0.018 |
-| november 25 | 8 fields, a ghanaian bank taught from the inbox, labels drafted by claude and checked by hand | 45% to 100% (8 alerts) | 44% to 100% (4 alerts) | 130 s | $0.008 |
-
-these are small tests, and the hidden alerts use the same layouts as the practice ones.
-
-## how it works
+finch lives on two sprites. **nature** (`finch-nature`) runs the island view, the inbox, alert reading and evolution, and keeps the results. **the creature** (`finch-creature-1`) is a sealed box with no internet, and it is the only place a parser claude wrote is ever run. claude haiku 5.5 writes the parsers, drafts labels for a new bank's texts and keeps the field notebook. it is reached through the sprites anthropic connector, which holds the key.
 
 ```mermaid
 flowchart LR
@@ -71,7 +34,38 @@ flowchart LR
   nature --> page["live page"]
 ```
 
-each bank's parser evolves like this:
+## take the tour
+
+the live site is **https://finch-nature-yffy.sprites.app**, a demo copy filled with invented data. a sprite naps when it is idle, so give the first page about 10 seconds to wake it.
+
+1. **look at the islands.** every island is a bank and every bird on it is a parser. there are 7. `gh-bank` and `uk-bank` each have a green bird with a crown and read `100% 100%`, which is the practice score and then the hidden score. the rest still hold an egg and say "not evolved yet".
+2. **pick `gh-bank`.** this ghanaian bank learned from real texts whose names and numbers were swapped out. the party panel lists its two survivors, the quest log walks through every step of the proof, and the field notebook holds the naturalist's account of the run. its code stays hidden because its texts are private.
+3. **pick `uk-bank`, then one of its birds.** its texts are invented, so here you can read the python claude wrote and what changed from the parent.
+4. **switch to the table view** with the link under the title. it is the same story told in tables.
+5. **go to the inbox** (`/inbox`) and type in the demo token from the hacksgiving submission form. everything here is invented, so paste whatever you like. four buttons at the top set things up for you:
+   - **a normal bank text** puts one in the box. press "read it" and within seconds finch has read it without ai, and the balance under accounts carries on from the one before.
+   - **the bank changes its wording** sends 2 texts written a new way, and a "bank changed?" warning shows up with a re-learn button.
+   - **a charge after you cancelled** marks a subscription as cancelled and then bills it again, and subscriptions raises a warning.
+   - **6 texts from a bank finch has never seen** lines them up under "teach a new bank". tick them, give the bank a name and send them to claude. look over its answers, then save and evolve, and a new island appears and evolves over the next few minutes.
+
+   subscriptions is already holding a price rise, a double charge and a payment that never came, spread over two accounts. claude has a daily limit here, and reading a text never touches it.
+
+## what the evolution found
+
+every run below used claude haiku 5.5, and the uk ones used invented alerts:
+
+| date | parsers read | practice | hidden | time | cost |
+|---|---|---|---|---|---|
+| november 24 | 7 fields | 41% to 100% (10 alerts) | 43% to 100% (5 alerts) | 78 s | $0.008 |
+| november 25 | 8 fields, with the account | 44% to 100% (14 alerts) | 45% to 100% (7 alerts) | 174 s | $0.018 |
+| november 25 | 8 fields, rwandan mobile money, with names and ids replaced | 15% to 100% (20 alerts) | 20% to 100% (10 alerts) | 233 s | $0.018 |
+| november 25 | 8 fields, a ghanaian bank taught from the inbox, labels drafted by claude and checked by hand | 45% to 100% (8 alerts) | 44% to 100% (4 alerts) | 130 s | $0.008 |
+
+treat these as small experiments. the hidden alerts follow the same layouts as the practice ones.
+
+## inside finch
+
+### one generation
 
 ```mermaid
 flowchart TD
@@ -86,55 +80,61 @@ flowchart TD
   save --> daily["it reads that bank's texts, with no llm"]
 ```
 
-**evolution.** a bank starts with one simple ancestor parser: alert text in, json out. finch scores it on the practice texts, field by field: whether it is a transaction, the amount, currency, direction, counterparty, date, balance after and account. a wrong guess about whether it is a transaction scores 0. claude then writes 4 children from the parents' mistakes. the best 2 of everyone survive. after each generation claude, as the naturalist, chooses to continue, branch, stop or ask for more examples, and writes a note for the field notebook. a run ends at 95% on practice texts, 8 generations, 200k tokens or 10 minutes, whichever comes first, and can be resumed.
+a bank begins with one plain ancestor parser that takes an alert's text and returns json. finch marks it against the practice texts one field at a time: is it a transaction, the amount, currency, direction, counterparty, date, balance after and account. getting "is it a transaction" wrong earns 0. claude then breeds 4 children from their parents' mistakes, and the strongest 2 of the whole population carry on. at the end of each generation claude, playing the naturalist, decides to continue, branch, stop or ask for more examples, and adds an entry to the field notebook. a run stops at whichever comes first: 95% on practice texts, 8 generations, 200k tokens or 10 minutes. a stopped run can pick up where it left off.
 
-**hidden texts.** every third text of a bank is hidden. claude never sees it and it never decides who survives. it shows whether a parser learned the format or just memorized the practice texts.
+### the hidden test
 
-**the sealed creature.** every parser claude writes runs only in the creature sprite, as a non-root user, in its own network, mount, pid, ipc and uts namespaces, with no internet, a throwaway filesystem over everything private, limits of 512 mb memory, 4 mb files, 64 open files and 32 processes, and a time limit per text. a self-check runs first, and the sprite is reset after use. a parser that times out, crashes or prints too much just dies.
+one text in every three is set aside. claude never reads it and it plays no part in who survives. it is there to tell a parser that understood a bank's format from one that memorized its practice texts.
 
-**reading alerts.** forward texts from your phone ([iphone shortcut](docs/ios-shortcut.md)) or paste them in the inbox. finch links each sender to a bank, runs that bank's winning parser in the creature and checks what it claims, because its code is untrusted. no llm is involved. the same text arriving twice within 10 minutes counts once. if a text has no date, finch uses the day it arrived and says so.
+### the sealed creature
 
-**teaching a new bank.** paste at least 6 texts from a bank finch has never seen. claude drafts the answers, you check and fix them, and finch evolves a parser for it. nothing is sent to claude until you press the button.
+code claude writes only ever runs inside the creature sprite. there it runs as a user without root, in network, mount, pid, ipc and uts namespaces of its own, with the internet cut off, a throwaway filesystem laid over anything private, and caps of 512 mb of memory, 4 mb files, 64 open files and 32 processes, plus a time limit on each text. a self-check goes first, and the sprite is reset afterwards. a parser that hangs, crashes or floods its output simply dies.
 
-**what finch watches for you.** all from the texts, with no llm:
+### when a text arrives
 
-| watch | when |
-|---|---|
-| balances | the latest balance each account stated, with a warning when it doesn't add up with the payments in between |
-| subscriptions | 3 or more charges about a month apart, with the next due date |
-| price going up | 3% or more, with a note when the change could be the exchange rate |
-| late | more than 7 days past the due date |
-| charged twice | two charges within 10 days |
-| charged after you cancelled | you mark it cancelled, then it charges again |
-| bank changed its wording | 2 texts in a row that the parser couldn't read, or skipped though they show an amount in that bank's currency. one click re-teaches it from those texts, keeping the old ones, and the old parser stays in use until a new one passes |
+texts come in from the phone ([iphone shortcut](docs/ios-shortcut.md)) or get pasted into the inbox. finch works out the bank from the sender, hands the text to that bank's winner inside the creature and double-checks the answer, since that code is untrusted. no llm takes part. a text that shows up twice within 10 minutes is only counted once, and a text without a date gets the day it arrived, marked as assumed.
 
-## safety
+### a bank finch has never met
 
-- **parsers never run next to your data.** see the sealed creature above.
-- **claude never sees the hidden texts,** and they never decide who survives.
-- **the api key never touches finch.** the sprites connector holds it, and only finch's sprite may use it.
-- **texts are deleted after 30 days.** what was read from them is kept.
-- **public pages never show alert text,** and a bank's code is hidden when its texts are private. every endpoint that reads or writes your data needs the token.
+paste 6 or more texts from it. claude suggests the answers, you correct whatever is wrong, and finch evolves a parser from them. nothing goes to claude until you press the button.
 
-## terms
+### what it keeps an eye on
 
-| word | meaning in finch |
-|---|---|
-| nature | the sprite that runs finch and keeps the results |
-| creature | the sealed sprite where parsers are run |
-| ancestor | the simple parser every bank starts from |
-| finch, bird | one parser |
-| island | one bank |
-| practice texts | texts claude sees and finches are scored on |
-| hidden texts | texts claude never sees, used to check the winner |
-| generation | one round: claude writes children, all are scored, the best 2 survive |
-| party | the finches alive on an island |
-| quest log | the steps of the proof for the latest run |
-| field notebook | the naturalist's notes, one per generation |
+all of this comes from the texts alone, with no llm:
 
-## run it yourself
+- **balances**: the most recent balance each account reported, flagged if it doesn't match the payments since.
+- **subscriptions**: 3 or more charges roughly a month apart, with when the next one is due.
+- **a price rise** of 3% or more, noting when the exchange rate might explain it.
+- **a late payment**, more than 7 days after it was due.
+- **a double charge**, two within 10 days.
+- **a charge after cancelling**, once you have marked a subscription cancelled.
+- **a bank that rewords its texts**: 2 in a row the parser couldn't read, or set aside even though they show an amount in that bank's currency. one click teaches the bank again from those texts plus the old ones, and the current parser keeps working until a new one passes.
 
-needs go 1.26+ and python 3. without sprites, everything runs on your computer with a fake llm that adds prepared code, so it costs nothing. its scores say nothing about claude, and on the sample banks it stops short of the target, so it will not produce a parser that reads your texts.
+## keeping your money private
+
+- **parsers and your data never share a machine.** they run in the creature, described above.
+- **hidden texts stay away from claude,** and they never choose who survives.
+- **finch never holds the api key.** the sprites connector keeps it, and only finch's sprite is allowed to use it.
+- **original texts are removed after 30 days.** what finch read from them stays.
+- **public pages never show the text of an alert,** and a bank's code is kept out of sight when its texts are private. anything that reads or changes your data needs the token.
+
+## a pocket field guide
+
+- **nature**: the sprite that runs finch and holds the results.
+- **creature**: the sealed sprite where parsers run.
+- **ancestor**: the plain parser every bank begins with.
+- **finch** or **bird**: one parser.
+- **island**: one bank.
+- **practice texts**: the texts claude sees and finches are marked on.
+- **hidden texts**: the texts claude never sees, used to test the winner.
+- **generation**: one round, where claude writes children, everyone is scored and the top 2 survive.
+- **party**: the finches still alive on an island.
+- **quest log**: each step of the proof for the latest run.
+- **field notebook**: the naturalist's entries, one for each generation.
+
+## build it
+
+you need go 1.26 or newer and python 3. with no sprites, the whole thing runs on your own machine against a stand-in llm that hands back prepared code, so it is free. its scores tell you nothing about claude, and on the sample banks it falls short of the target, so it won't give you a parser for real texts.
 
 ```sh
 go test ./...
@@ -144,21 +144,21 @@ export FINCH_API_TOKEN=$(openssl rand -hex 32)
 go run ./cmd/finch serve                         # open http://127.0.0.1:8080
 ```
 
-the local runner is not a sandbox. only use it with parsers you trust.
+running parsers locally is not sandboxed, so stick to parsers you trust.
 
-on sprites you need a sprite for finch (`finch-nature`), a creature sprite (`finch-creature-1`), an anthropic connector that only `finch-nature` may use, and a sprites token limited to the `finch-creature` prefix. see `.env.example`. put the environment in `~/.finch/env` on `finch-nature`, then run it as a service that sleeps when idle:
+for sprites, set up a sprite for finch (`finch-nature`), a creature sprite (`finch-creature-1`), an anthropic connector only `finch-nature` can use, and a sprites token restricted to the `finch-creature` prefix. `.env.example` lists the settings. put them in `~/.finch/env` on `finch-nature` and start finch as a service that sleeps when nobody needs it:
 
 ```sh
 sprite-env services create finch --cmd /home/sprite/finch/run.sh --http-port 8080
 ```
 
-`testdata/` holds made-up alerts modelled on real formats. put your own in `testdata/private/<bank>.json`, which git ignores.
+the alerts in `testdata/` are invented, modelled on real formats. your own belong in `testdata/private/<bank>.json`, which git leaves out.
 
-## limits
+## what finch can't do yet
 
-- one creature sprite, so parsers are tested one at a time. a generation takes one to two minutes.
-- the hidden texts are few and share layouts with the practice ones, so 100% means it learned those layouts, not every text a bank could send.
-- finch reads text alerts only, mostly in english.
-- the bank-changed check can be set off by promotions that quote an amount. it only suggests re-learning, it never changes a parser by itself.
-- subscriptions need 3 charges before they show up.
-- the inbox has one owner and one token. the live demo shares one token between visitors, so you may see texts others pasted.
+- there is a single creature sprite, so parsers wait their turn. one generation takes one to two minutes.
+- there are only a few hidden texts and they share layouts with the practice ones, so 100% means finch mastered those layouts, not every message a bank might send.
+- it only reads text alerts, mostly in english.
+- a promotion that mentions an amount can set off the bank-changed check. it only ever suggests re-learning and never swaps a parser by itself.
+- a subscription needs 3 charges before it appears.
+- the inbox belongs to one person with one token. on the live demo every visitor shares a token, so you may spot texts someone else pasted.
