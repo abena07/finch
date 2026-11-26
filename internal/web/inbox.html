@@ -197,12 +197,20 @@ function tryIt() {
   const examples = [
     ["a normal bank text", "it fills the box. press \"read it\" and finch reads it at once, with no ai. the balance updates under accounts.", async () => {
       // the new balance follows on from the last one, so the balance check stays quiet
-      const acc = (await call("GET", "/accounts")).find(a => a.bank === "gh-bank" && a.balance != null), spend = n(), left = (acc ? acc.balance : 900) - spend;
+      const acc = (await call("GET", "/accounts")).find(a => a.bank === "gh-bank" && a.account === "1234" && a.balance != null), spend = n(), left = (acc ? acc.balance : 900) - spend;
       $("text").value = `Acct: xxxx1234\nDate: ${new Date().toISOString().slice(0, 10)}\nDesc: CORNER SHOP\nAmt: GHS${spend}.00 DR\nAvail.Bal: GHS${left.toFixed(2)}`;
       $("bank").value = "gh-bank"; picked = true; $("guess").textContent = ""; $("text").focus(); }],
     ["the bank changes its wording", "sends 2 texts in a new style. a \"bank changed?\" warning appears, with a re-learn button.", () => act(async () => {
       await call("PUT", "/senders", { sender: "pasted gh-bank", bank: "gh-bank" });
       await send("pasted gh-bank", [1, 2].map(() => `GHS ${n()}.00 has left your a/c ...1234 for CORNER SHOP. Bal GHS 7${n()}.00`)); $("changes").scrollIntoView({ behavior: "smooth" }); })],
+    ["a charge after you cancelled", "marks SAMPLE MUSIC as cancelled, then it charges again. a warning appears under subscriptions. press \"i didn't cancel it\" to undo.", () => act(async () => {
+      const sub = (await call("GET", "/subscriptions")).find(x => x.name === "SAMPLE MUSIC");
+      if (sub && !sub.cancelled) await call("PUT", "/subscriptions", { key: sub.key, cancelled: true });
+      // it charges again on its usual day, so it still looks monthly
+      const today = new Date().toISOString().slice(0, 10), when = sub && sub.next_due > today ? sub.next_due : today;
+      const acc = (await call("GET", "/accounts")).find(a => a.bank === "gh-bank" && a.account === "1234" && a.balance != null), left = (acc ? acc.balance : 900) - 49;
+      await call("POST", "/alerts", { sender: "GH Bank", text: `Acct: xxxx1234\nDate: ${when}\nDesc: SAMPLE MUSIC\nAmt: GHS49.00 DR\nAvail.Bal: GHS${left.toFixed(2)}` });
+      $("subs").scrollIntoView({ behavior: "smooth" }); })],
     ["6 texts from a bank finch has never seen", "they wait under \"teach a new bank\". tick them, name the bank, and claude drafts the answers for you to check. then finch evolves a parser for it, which takes a few minutes.", () => act(async () => {
       const r = ref();
       await send("pasted", [`Wallet: You have received ${n()}.00 GHS from KOFI. New balance: 2${n()}.40 GHS. Ref: ${r}`,
