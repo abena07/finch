@@ -71,11 +71,14 @@ def main():
                 fields += frame.evaluate(FIELDS)
             except Exception:
                 pass
-        for kind, pattern in KINDS.items():
-            if any(re.search(pattern, f) for f in fields):
+        # each box counts once, as the first kind it matches; a hidden-typing box
+        # with no other clue is a password
+        for f in fields:
+            kind = next((k for k, pattern in KINDS.items() if re.search(pattern, f.split(" ", 1)[1] if " " in f else "")), None)
+            if kind is None and f.startswith("password "):
+                kind = "password"
+            if kind and kind not in out["asks_for"]:
                 out["asks_for"].append(kind)
-        if any(f.startswith("password ") for f in fields) and "password" not in out["asks_for"] and "pin" not in out["asks_for"]:
-            out["asks_for"].append("password")
         try:
             out["text"] = re.sub(r"\s+", " ", page.inner_text("body"))[:600]
         except Exception:
