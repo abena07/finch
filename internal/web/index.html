@@ -12,16 +12,19 @@ body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.6 "Press St
 header { max-width:1200px; margin:0 auto; padding:20px 16px 8px; text-align:center; border-bottom:4px dashed var(--line) }
 h1 { margin:0; font-size:44px; line-height:1.1; letter-spacing:4px; font-weight:900 }
 header p { margin:8px 0 0; color:var(--dim) } header a { color:var(--ink) }
-main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:18px; align-items:start; max-width:1200px; margin:0 auto; padding:22px 16px 48px }
-.left { display:flex; flex-direction:column; gap:14px; min-width:0 }
-.below { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px 18px; align-items:start }
-@media (max-width:880px) { main { grid-template-columns:1fr } .left { display:contents } .screen { order:1 } aside { order:2 } .below { order:3 } }
+/* row one: the map and, beside it, the bank and party at the same height.
+   row two: the quest log and notebook at the same height, and the picked finch */
+main { display:grid; grid-template-columns:minmax(0,1fr) 340px; grid-template-areas:"map side" "below finch"; gap:18px; max-width:1200px; margin:0 auto; padding:22px 16px 48px }
+.screen { grid-area:map } aside { grid-area:side } .below { grid-area:below } #finch { grid-area:finch; align-self:start }
+.below { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px 18px; align-items:stretch }
+.below > .px, aside > .px { margin-bottom:12px }
+aside { display:flex; flex-direction:column; min-width:0 } aside .grow { flex:1 }
+@media (max-width:880px) { main { grid-template-columns:1fr; grid-template-areas:"map" "side" "finch" "below" } }
 @media (max-width:880px) { h1 { font-size:32px } }
 /* chunky pixel frame: four offset shadows make notched corners */
 .px { background:var(--bg); box-shadow:0 -4px 0 0 var(--line), 0 4px 0 0 var(--line), -4px 0 0 0 var(--line), 4px 0 0 0 var(--line), 0 10px 0 0 var(--line); margin:4px 4px 12px; padding:12px 14px }
-.screen { padding:0; line-height:0; overflow:hidden; align-self:stretch }
+.screen { padding:0; line-height:0; overflow:hidden; align-self:start }
 canvas { width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; cursor:pointer; display:block }
-aside { display:flex; flex-direction:column; gap:10px; min-width:0 }
 .card { overflow-wrap:anywhere }
 .card h2 { margin:0 0 8px; font-size:15px; letter-spacing:1px }
 .dim { color:var(--dim) } .small { font-size:11px }
@@ -44,19 +47,17 @@ pre { font:11px/1.5 ui-monospace,monospace; overflow:auto; max-height:340px; mar
 <body>
 <header><h1>finch</h1><p>one ancestor, a parser for every bank. <span id="live" role="status">connecting</span> · <a href="/table">table view</a></p></header>
 <main>
-  <div class="left">
-    <div class="screen px"><canvas id="map" width="320" height="200" role="img" aria-label="islands, one per bank, with their finches"></canvas></div>
-    <div class="sr" id="keys" aria-label="islands and finches"></div>
-    <div class="below">
-      <section class="card px"><h2>quest log</h2><p class="dim small">no finch is trusted until it is tested in a sealed sprite, with no internet.</p><ol class="proof" id="proof"></ol></section>
-      <section class="card px"><h2>field notebook</h2><div id="notes" class="dim">nothing written yet</div></section>
-    </div>
-  </div>
+  <div class="screen px"><canvas id="map" width="320" height="200" role="img" aria-label="islands, one per bank, with their finches"></canvas></div>
+  <div class="sr" id="keys" aria-label="islands and finches"></div>
   <aside>
     <section class="card px" id="island"><h2>pick an island</h2><p class="dim">each island is a bank. each bird is a parser that reads that bank's texts. colour is accuracy, size is how much code it has.</p></section>
-    <section class="card px"><h2>party</h2><div class="party" id="party"><p class="dim small">pick an island</p></div></section>
-    <section class="card px" id="finch" hidden></section>
+    <section class="card px grow"><h2>party</h2><div class="party" id="party"><p class="dim small">pick an island</p></div></section>
   </aside>
+  <div class="below">
+    <section class="card px"><h2>quest log</h2><p class="dim small">no finch is trusted until it is tested in a sealed sprite, with no internet.</p><ol class="proof" id="proof"></ol></section>
+    <section class="card px"><h2>field notebook</h2><div id="notes" class="dim">nothing written yet</div></section>
+  </div>
+  <section class="card px" id="finch" hidden></section>
 </main>
 <script>
 "use strict";
