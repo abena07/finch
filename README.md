@@ -2,7 +2,10 @@
 
 **one ancestor, a parser for every bank.** finch teaches itself to read the money texts my bank and mobile money send me. claude breeds tiny python parsers, a sealed fly.io sprite puts each one to the test, and only the fittest live on. after that, the winner reads every new text from that bank on its own, with no ai: fast, free and private. made for the fly.io hacksgiving.
 
-https://github.com/user-attachments/assets/2307d3f4-dfc6-42d4-a93c-4a02ecfba882
+
+
+https://github.com/user-attachments/assets/e17dd15a-34da-4063-a3bb-f8cefec8c5ce
+
 
 *a 94-second tour. the pixel art comes from finch's own page, two clips are the real app, every text in it is invented, and the music and sound were composed for it.*
 
