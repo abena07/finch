@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"time"
 )
 
 const draftSchema = `
@@ -77,4 +78,18 @@ func (s *Store) ReadyDrafts() ([]*Draft, error) {
 func (s *Store) CloseDraft(id int64, status string) error {
 	_, err := s.db.Exec(`UPDATE drafts SET status=?,samples='[]' WHERE id=?`, status, id)
 	return err
+}
+
+// TokensSince counts the tokens used for claude since a time: evolution calls
+// (reserved ones count until they finish) and drafted labels.
+func (s *Store) TokensSince(t time.Time) (int, error) {
+	var calls, drafts int
+	ms := t.UnixMilli()
+	if err := s.db.QueryRow(`SELECT COALESCE(SUM(COALESCE(in_tokens+out_tokens,reserved)),0) FROM llm_calls WHERE started>=?`, ms).Scan(&calls); err != nil {
+		return 0, err
+	}
+	if err := s.db.QueryRow(`SELECT COALESCE(SUM(in_tokens+out_tokens),0) FROM drafts WHERE created>=?`, ms).Scan(&drafts); err != nil {
+		return 0, err
+	}
+	return calls + drafts, nil
 }

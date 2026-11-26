@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"sync"
 	"time"
 
@@ -109,7 +110,9 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 		}
 	}
 
-	app := &web.Server{Store: st, Dir: *dir, Token: os.Getenv("FINCH_API_TOKEN"), Alerts: inbox, Teach: &teach.Service{Store: st, LLM: client, Alerts: inbox, Dir: *dir}, Start: func(b string) error { return start(b) }}
+	daily, _ := strconv.Atoi(os.Getenv("FINCH_DAILY_TOKENS"))
+	app := &web.Server{Store: st, Dir: *dir, Token: os.Getenv("FINCH_API_TOKEN"), Alerts: inbox, Teach: &teach.Service{Store: st, LLM: client, Alerts: inbox, Dir: *dir}, Start: func(b string) error { return start(b) },
+		Demo: os.Getenv("FINCH_DEMO") == "1", DailyTokens: daily}
 	srv := &http.Server{Addr: *addr, Handler: app.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() {
 		<-ctx.Done()

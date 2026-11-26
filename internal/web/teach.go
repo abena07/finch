@@ -36,6 +36,9 @@ func (s *Server) postDraft(w http.ResponseWriter, r *http.Request) {
 	if !body(w, r, &in) {
 		return
 	}
+	if s.spent(w) {
+		return
+	}
 	// One at a time, so a double click cannot pay twice.
 	if !s.drafting.TryLock() {
 		reply(w, http.StatusConflict, map[string]string{"error": "already drafting"})
