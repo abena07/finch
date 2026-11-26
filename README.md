@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/2307d3f4-dfc6-42d4-a93c-4a02ecfba882
 
 the video is made from the real page's pixel art, plus two clips of the real app. its texts are made up. the music and sound were made for it.
 
-| part | runs on |
+| piece | where it lives |
 |---|---|
 | finch: the island view, inbox, alert reading and evolution | fly.io sprite `finch-nature` |
 | the sealed creature, where every parser claude writes is run | fly.io sprite `finch-creature-1`, no internet |
@@ -118,7 +118,7 @@ flowchart TD
 
 ## terms
 
-| term | what it means here |
+| word | meaning in finch |
 |---|---|
 | nature | the sprite that runs finch and keeps the results |
 | creature | the sealed sprite where parsers are run |
@@ -132,7 +132,7 @@ flowchart TD
 | quest log | the steps of the proof for the latest run |
 | field notebook | the naturalist's notes, one per generation |
 
-## run your own copy
+## run it yourself
 
 needs go 1.26+ and python 3. without sprites, everything runs on your computer with a fake llm that adds prepared code, so it costs nothing. its scores say nothing about claude, and on the sample banks it stops short of the target, so it will not produce a parser that reads your texts.
 
