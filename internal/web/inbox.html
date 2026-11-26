@@ -29,8 +29,8 @@ dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 } dt {
 .tick { width:auto; margin-right:6px } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0 12px } .grid label { color:var(--dim); font-size:14px; font-weight:300 }
 .tools { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px } .tools select { width:auto; padding:4px 8px } .tools button { margin:0 }
 
-/* the dashed line from the island view, under every heading */
-h1, h2 { display:block; border-bottom:4px dashed var(--ink); padding-bottom:.35em }
+/* each heading sits in a dashed box, like the island view */
+h1, h2 { display:inline-block; border:3px dashed var(--ink); padding:.2em .45em .25em }
 </style>
 </head>
 <body>
