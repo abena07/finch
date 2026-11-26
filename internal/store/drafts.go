@@ -92,5 +92,9 @@ func (s *Store) TokensSince(t time.Time) (int, error) {
 		return 0, err
 	}
 	notes, err := notesTokensSince(s.db, t)
-	return calls + drafts + notes, err
+	if err != nil {
+		return 0, err
+	}
+	links, err := linksTokensSince(s.db, t)
+	return calls + drafts + notes + links, err
 }

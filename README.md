@@ -17,7 +17,7 @@ hand-written patterns snap the day a bank rewords a message. handing every text 
 
 ## the idea
 
-finch lives on two sprites. **nature** (`finch-nature`) runs the island view, the inbox, alert reading and evolution, and keeps the results. **the creature** (`finch-creature-1`) is a sealed box with no internet, and it is the only place a parser claude wrote is ever run. claude haiku 5.5 writes the parsers, drafts labels for a new bank's texts and keeps the field notebook. it is reached through the sprites anthropic connector, which holds the key.
+finch lives on three sprites. **nature** (`finch-nature`) runs the island view, the inbox, alert reading and evolution, and keeps the results. **the creature** (`finch-creature-1`) is a sealed box with no internet, and it is the only place a parser claude wrote is ever run. **the scout** (`finch-creature-scout`) is the opposite: it has internet but holds nothing secret, and it opens links from texts in a throwaway browser so your phone never has to. claude haiku 5.5 writes the parsers, drafts labels for a new bank's texts and keeps the field notebook. it is reached through the sprites anthropic connector, which holds the key.
 
 ```mermaid
 flowchart LR
@@ -45,9 +45,11 @@ the live site is **https://finch-nature-yffy.sprites.app**, a demo copy filled w
 2. **pick `gh-bank`.** this ghanaian bank learned from real texts whose names and numbers were swapped out. the party panel lists its two survivors, the quest log walks through every step of the proof, and the field notebook holds the naturalist's account of the run. its code stays hidden because its texts are private.
 3. **pick `uk-bank`, then one of its birds.** its texts are invented, so here you can read the python claude wrote and what changed from the parent.
 4. **switch to the table view** with the link under the title. it is the same story told in tables.
-5. **go to the inbox** (`/inbox`) and type in the demo token from the hacksgiving submission form. everything here is invented, so paste whatever you like. the "try it" box at the top has four buttons that set things up for you:
+5. **go to the inbox** (`/inbox`) and type in the demo token from the hacksgiving submission form. everything here is invented, so paste whatever you like. the "try it" box at the top has six buttons that set things up for you:
    - **a normal bank text** puts one in the box. press "read it" and within seconds finch has read it without ai, and the balance under accounts carries on from the one before.
    - **the bank changes its wording** sends 2 texts written a new way, and a "bank changed?" warning shows up with a re-learn button.
+   - **a scam text** sends an invented "your wallet is on hold" text with a link to a test scam page. a few seconds later, under links in texts, the scout's screenshot of the page appears with the verdict "scam": it asks for a pin.
+   - **a text with a normal link** shows what "looks fine" means.
    - **a charge after you cancelled** marks a subscription as cancelled and then bills it again, and subscriptions raises a warning.
    - **6 texts from a bank finch has never seen** lines them up under "teach a new bank". tick them, give the bank a name and send them to claude. look over its answers, then save and evolve, and a new island appears and evolves over the next few minutes.
 
@@ -97,6 +99,18 @@ code claude writes only ever runs inside the creature sprite. there it runs as a
 
 texts come in from the phone ([iphone shortcut](docs/ios-shortcut.md)) or get pasted into the inbox. finch works out the bank from the sender, hands the text to that bank's winner inside the creature and double-checks the answer, since that code is untrusted. no llm takes part. a text that shows up twice within 10 minutes is only counted once, and a text without a date gets the day it arrived, marked as assumed.
 
+### a link in a text
+
+scam texts arrive in the same inbox as real ones: "your wallet is on hold, confirm your pin here". when a text holds a link, finch hands it to the scout, which opens it in a fresh headless browser set up like a phone, follows every redirect, notes any box asking for a pin, password, one-time code or card number, catches any download, and takes a screenshot. the scout is then put back to a clean checkpoint, so nothing a page leaves behind survives.
+
+fixed rules make the call:
+
+- **scam**: the page asks for a pin, password, code or card number, since banks and mobile money never ask for these through a link in a text, or it tries to put an app on your phone.
+- **be careful**: it hides behind a link shortener, sends you on to a different site, uses a bare number address or look-alike letters, or couldn't be opened.
+- **looks fine**: none of the above.
+
+claude then puts the verdict into one plain sentence. it is told the page's words are untrusted and it cannot change the verdict. a link checked in the last day is not opened again.
+
 ### a bank finch has never met
 
 paste 6 or more texts from it. claude suggests the answers, you correct whatever is wrong, and finch evolves a parser from them. nothing goes to claude until you press the button.
@@ -119,6 +133,7 @@ all of this comes from the texts alone, with no llm:
 - **parsers and your data never share a machine.** they run in the creature, described above.
 - **hidden texts stay away from claude,** and they never choose who survives.
 - **the naturalist's monthly note sees totals and place names,** never the texts themselves.
+- **links open on the scout, never next to your data.** it has internet but no secrets, and it is wiped back to a clean checkpoint after every page.
 - **finch never holds the api key.** the sprites connector keeps it, and only finch's sprite is allowed to use it.
 - **original texts are removed after 30 days.** what finch read from them stays.
 - **public pages never show the text of an alert,** and a bank's code is kept out of sight when its texts are private. anything that reads or changes your data needs the token.
@@ -127,6 +142,7 @@ all of this comes from the texts alone, with no llm:
 
 - **nature**: the sprite that runs finch and holds the results.
 - **creature**: the sealed sprite where parsers run.
+- **scout**: the sprite with internet and no secrets that opens links from texts.
 - **ancestor**: the plain parser every bank begins with.
 - **finch** or **bird**: one parser.
 - **island**: one bank.
@@ -151,7 +167,7 @@ go run ./cmd/finch serve                         # open http://127.0.0.1:8080
 
 running parsers locally is not sandboxed, so stick to parsers you trust.
 
-for sprites, set up a sprite for finch (`finch-nature`), a creature sprite (`finch-creature-1`), an anthropic connector only `finch-nature` can use, and a sprites token restricted to the `finch-creature` prefix. `.env.example` lists the settings. put them in `~/.finch/env` on `finch-nature` and start finch as a service that sleeps when nobody needs it:
+for sprites, set up a sprite for finch (`finch-nature`), a creature sprite (`finch-creature-1`), a scout sprite (`finch-creature-scout`) with playwright and chromium installed, an anthropic connector only `finch-nature` can use, and a sprites token restricted to the `finch-creature` prefix. `.env.example` lists the settings. put them in `~/.finch/env` on `finch-nature` and start finch as a service that sleeps when nobody needs it:
 
 ```sh
 sprite-env services create finch --cmd /home/sprite/finch/run.sh --http-port 8080
@@ -167,4 +183,5 @@ the alerts in `testdata/` are invented, modelled on real formats. your own belon
 - a promotion that mentions an amount can set off the bank-changed check. it only ever suggests re-learning and never swaps a parser by itself.
 - a subscription needs 3 charges before it appears.
 - the monthly report groups spending by place, such as CORNER SHOP, not by kind, such as food. you can't ask finch questions about your money yet.
+- the link check catches pages that ask for secrets or push downloads. a scam page that only shows a phone number to call, or that hides from browsers it doesn't like, can still look fine.
 - the inbox belongs to one person with one token. on the live demo every visitor shares a token, so you may spot texts someone else pasted.

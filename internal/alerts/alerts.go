@@ -27,6 +27,7 @@ type Service struct {
 	Runner runner.Runner
 	Hold   func(context.Context) (release func(), err error) // keeps the Sprite awake
 	Now    func() time.Time
+	OnAdd  func(a *store.Alert) // told about each new alert, such as to check its links
 
 	wake chan struct{}
 }
@@ -43,6 +44,9 @@ func (s *Service) Add(sender, text string) (*store.Alert, bool, error) {
 	a, dup, err := s.Store.AddAlert(Normal(sender), strings.TrimSpace(text), s.Now())
 	if err == nil && !dup {
 		s.Wake()
+		if s.OnAdd != nil {
+			s.OnAdd(a)
+		}
 	}
 	return a, dup, err
 }

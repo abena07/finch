@@ -80,6 +80,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /subscriptions", s.private(s.subscriptions))
 	mux.HandleFunc("GET /changes", s.private(s.changes))
 	mux.HandleFunc("GET /report", s.private(s.report))
+	mux.HandleFunc("GET /links", s.private(s.listLinks))
+	mux.HandleFunc("GET /links/{id}/shot", s.private(s.linkShot))
+	if s.Demo {
+		mux.HandleFunc("GET /test/scam", s.testScamPage)
+	}
 	mux.HandleFunc("POST /report/note", s.private(s.note))
 	mux.HandleFunc("PUT /subscriptions", s.private(s.cancelSubscription))
 	mux.HandleFunc("GET /drafts", s.private(s.listDrafts))
@@ -94,7 +99,7 @@ func (s *Server) Handler() http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cache-Control", "no-store")
-		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		mux.ServeHTTP(w, r)
 	})
 }
