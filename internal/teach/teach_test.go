@@ -171,3 +171,22 @@ func TestAlertCannotCloseItsTag(t *testing.T) {
 		t.Error(c.last.Prompt)
 	}
 }
+
+func TestNameOverTwoLinesIsNotDoubted(t *testing.T) {
+	amount, name := 45.0, "corner bakery Osu street"
+	if got := doubts("Desc: corner bakery\nosu street\nAmt: GHS45.00 DR", dataset.Transaction{IsTransaction: true, Amount: &amount, Counterparty: &name}); len(got) != 0 {
+		t.Error(got)
+	}
+}
+
+func TestNameOverTwoLinesKeepsItsSpace(t *testing.T) {
+	s, c, ids := setup(t, 6)
+	c.text = fmt.Sprintf(`[{"alert":%d,"expected":{"is_transaction":true,"counterparty":"corner bakery\nosu street"}}]`, ids[0])
+	d, err := s.Draft(context.Background(), "b", ids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := *items(t, d)[0].Expected.Counterparty; got != "corner bakery osu street" {
+		t.Errorf("%q", got)
+	}
+}
