@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/abena07/finch/internal/alerts"
 	"github.com/abena07/finch/internal/dataset"
@@ -179,4 +180,32 @@ func (s *Server) accounts(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 	reply(w, http.StatusOK, list)
+}
+
+func (s *Server) subscriptions(w http.ResponseWriter, _ *http.Request) {
+	list, err := s.Alerts.Subscriptions()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	reply(w, http.StatusOK, list)
+}
+
+func (s *Server) cancelSubscription(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Key       string
+		Cancelled bool
+	}
+	if !body(w, r, &in) {
+		return
+	}
+	if in.Key == "" || len(in.Key) > 300 {
+		reply(w, http.StatusBadRequest, map[string]string{"error": "missing key"})
+		return
+	}
+	if err := s.Store.SetCancelled(in.Key, time.Now(), in.Cancelled); err != nil {
+		fail(w, err)
+		return
+	}
+	reply(w, http.StatusOK, map[string]bool{"cancelled": in.Cancelled})
 }

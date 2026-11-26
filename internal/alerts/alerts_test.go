@@ -310,3 +310,92 @@ func publicOnly(t *testing.T) string {
 	}
 	return dir
 }
+
+func TestSubscriptions(t *testing.T) {
+	f := setup(t)
+	f.learn(t, "b")
+	f.Store.SetSender("bank", "b")
+	pay := func(name string, amount float64, date string) {
+		t.Helper()
+		b, _ := json.Marshal(map[string]any{"is_transaction": true, "amount": amount, "currency": "GHS", "direction": "debit", "counterparty": name, "date": date})
+		f.now = f.now.Add(time.Hour)
+		if a := f.send(t, "bank", string(b)); a.Status != store.Parsed {
+			t.Fatal(a.Status)
+		}
+	}
+	pay("SPOTIFY P1A2", 46.23, "2026-08-30")
+	pay("SPOTIFY P9Z8", 46.23, "2026-09-30")
+	pay("Spotify", 46.23, "2026-10-30")
+	pay("SPOTIFY X77", 52.10, "2026-11-29") // tax added
+	pay("demo cloud", 60.0, "2026-08-09")
+	pay("demo cloud", 61.5, "2026-09-09")
+	pay("demo cloud", 64.0, "2026-10-09") // varies: foreign currency?
+	pay("corner shop", 12, "2026-11-01")  // not monthly
+	pay("corner shop", 9, "2026-11-03")
+	pay("corner shop", 14, "2026-11-20")
+	pay("gym", 100, "2026-07-15")
+	pay("gym", 100, "2026-08-15")
+	pay("gym", 100, "2026-10-15") // a missed month is still monthly
+	f.now = time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+
+	subs, err := f.Subscriptions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	by := map[string]Subscription{}
+	for _, s := range subs {
+		by[s.Name] = s
+	}
+	if len(subs) != 3 || by["SPOTIFY X77"].Charges != 4 {
+		t.Fatalf("%+v", subs)
+	}
+	sp := by["SPOTIFY X77"]
+	if sp.Usual != 46.23 || len(sp.Notes) != 1 || !strings.Contains(sp.Notes[0], "up by 5.87") || strings.Contains(sp.Notes[0], "exchange") {
+		t.Errorf("%+v", sp)
+	}
+	if c := by["demo cloud"]; len(c.Notes) != 2 || !strings.Contains(c.Notes[0], "exchange rate") || !strings.Contains(c.Notes[1], "no charge has come") {
+		t.Errorf("%+v", c)
+	}
+	if g := by["gym"]; g.EveryDays != 31 || g.NextDue != "2026-11-15" || len(g.Notes) != 1 { // 15 days late
+		t.Errorf("%+v", g)
+	}
+	// Cancel spotify before its last charge: that charge is a surprise.
+	if err := f.Store.SetCancelled(sp.Key, time.Date(2026, 11, 10, 0, 0, 0, 0, time.UTC), true); err != nil {
+		t.Fatal(err)
+	}
+	subs, _ = f.Subscriptions()
+	for _, s := range subs {
+		if s.Key == sp.Key && (s.Cancelled != "2026-11-10" || !strings.Contains(strings.Join(s.Notes, "|"), "after you marked it cancelled")) {
+			t.Errorf("%+v", s)
+		}
+	}
+}
+
+func TestChargedTwice(t *testing.T) {
+	f := setup(t)
+	f.learn(t, "b")
+	f.Store.SetSender("bank", "b")
+	pay := func(amount float64, date, ref string) {
+		t.Helper()
+		b, _ := json.Marshal(map[string]any{"is_transaction": true, "amount": amount, "currency": "GHS", "direction": "debit", "counterparty": "STREAM " + ref, "date": date})
+		f.now = f.now.Add(time.Hour) // later than the repeat window
+		if a := f.send(t, "bank", string(b)); a.Status != store.Parsed {
+			t.Fatal(a.Status)
+		}
+	}
+	pay(15.99, "2026-08-30", "A1")
+	pay(15.99, "2026-09-30", "B2")
+	pay(15.99, "2026-10-30", "C3")
+	pay(15.99, "2026-10-31", "D4") // charged twice
+	pay(15.99, "2026-10-31", "D4") // the same text arriving again
+	f.now = time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
+	subs, err := f.Subscriptions()
+	if err != nil || len(subs) != 1 {
+		t.Fatalf("%+v %v", subs, err)
+	}
+	s := subs[0]
+	notes := strings.Join(s.Notes, " | ")
+	if s.Charges != 3 || s.EveryDays != 31 || s.NextDue != "2026-11-30" || strings.Count(notes, "charged twice") != 2 || strings.Count(notes, "same text sent twice") != 1 {
+		t.Errorf("%+v", s)
+	}
+}
