@@ -370,3 +370,32 @@ func TestSubscriptions(t *testing.T) {
 		}
 	}
 }
+
+func TestChargedTwice(t *testing.T) {
+	f := setup(t)
+	f.learn(t, "b")
+	f.Store.SetSender("bank", "b")
+	pay := func(amount float64, date, ref string) {
+		t.Helper()
+		b, _ := json.Marshal(map[string]any{"is_transaction": true, "amount": amount, "currency": "GHS", "direction": "debit", "counterparty": "STREAM " + ref, "date": date})
+		f.now = f.now.Add(time.Hour) // later than the repeat window
+		if a := f.send(t, "bank", string(b)); a.Status != store.Parsed {
+			t.Fatal(a.Status)
+		}
+	}
+	pay(15.99, "2026-08-30", "A1")
+	pay(15.99, "2026-09-30", "B2")
+	pay(15.99, "2026-10-30", "C3")
+	pay(15.99, "2026-10-31", "D4") // charged twice
+	pay(15.99, "2026-10-31", "D4") // the same text arriving again
+	f.now = time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
+	subs, err := f.Subscriptions()
+	if err != nil || len(subs) != 1 {
+		t.Fatalf("%+v %v", subs, err)
+	}
+	s := subs[0]
+	notes := strings.Join(s.Notes, " | ")
+	if s.Charges != 3 || s.EveryDays != 31 || s.NextDue != "2026-11-30" || strings.Count(notes, "charged twice") != 2 || strings.Count(notes, "same text sent twice") != 1 {
+		t.Errorf("%+v", s)
+	}
+}

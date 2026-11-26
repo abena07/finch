@@ -33,6 +33,7 @@ type charge struct {
 	date   time.Time
 	amount float64
 	name   string
+	repeat bool // same text as an earlier alert
 }
 
 var noise = regexp.MustCompile(`\S*\d\S*|[^\p{L}\s&]`)
@@ -68,12 +69,25 @@ func (s *Service) Subscriptions() ([]Subscription, error) {
 			continue
 		}
 		key := a.Bank + "|" + strings.ToUpper(*t.Currency) + "|" + name
-		groups[key] = append(groups[key], charge{date, *t.Amount, strings.Join(strings.Fields(*t.Counterparty), " ")})
+		groups[key] = append(groups[key], charge{date, *t.Amount, strings.Join(strings.Fields(*t.Counterparty), " "), a.RepeatOf != 0})
 	}
 	today := s.Now().UTC().Truncate(24 * time.Hour)
 	out := []Subscription{}
 	for key, cs := range groups {
-		sort.Slice(cs, func(i, j int) bool { return cs[i].date.Before(cs[j].date) })
+		sort.SliceStable(cs, func(i, j int) bool { return cs[i].date.Before(cs[j].date) })
+		// A second charge of about the same amount within days of the one
+		// before is a possible double charge, not part of the rhythm.
+		var doubles []charge
+		kept := cs[:1:1]
+		for _, c := range cs[1:] {
+			prev := kept[len(kept)-1]
+			if c.date.Sub(prev.date).Hours()/24 <= 10 && math.Abs(c.amount-prev.amount) <= 0.1*prev.amount {
+				doubles = append(doubles, c)
+				continue
+			}
+			kept = append(kept, c)
+		}
+		cs = kept
 		gaps := []float64{}
 		for i := 1; i < len(cs); i++ {
 			gaps = append(gaps, cs[i].date.Sub(cs[i-1].date).Hours()/24)
@@ -106,6 +120,13 @@ func (s *Service) Subscriptions() ([]Subscription, error) {
 			note := fmt.Sprintf("price went %s by %.2f %s on %s, from about %.2f", word, math.Abs(diff), sub.Currency, sub.LastDate, sub.Usual)
 			if spread(before) > 0.02 {
 				note += ". earlier charges also varied, so it may be an exchange rate"
+			}
+			sub.Notes = append(sub.Notes, note)
+		}
+		for _, d := range doubles {
+			note := fmt.Sprintf("looks like you were charged twice: %.2f %s again on %s, though it is usually once every %d days", d.amount, sub.Currency, d.date.Format(time.DateOnly), every)
+			if d.repeat {
+				note += ". the text was the same as an earlier one, so it may just be the same text sent twice"
 			}
 			sub.Notes = append(sub.Notes, note)
 		}
