@@ -1,8 +1,21 @@
 # finch
 
-finch is a personal agent that learns to read your bank and mobile money alerts. like darwin's finches, every parser starts from one ancestor and adapts to its own bank.
+finch is a personal agent that learns to read the texts your bank and mobile money send you. claude writes small python parsers, sealed fly.io sprites test them, and only the fittest survive. the winner then reads that bank's texts with no ai at all: fast, free and private.
 
-**status:** early. the scorer and the evolution loop work, locally with a fake llm and on sprites with claude. there is a plain live page, and it can read forwarded alerts. the island view is still being built, see the [issues](../../issues).
+like darwin's finches, every parser starts from one ancestor and adapts to its own bank.
+
+## why
+
+every bank writes its alerts differently: `GHS 50.00 debited from A/C xx1234`, `Confirmed. Ksh500 sent to...`, `You spent £12.40 at...`. regex breaks when a bank changes a word, and sending every text to an llm is slow, costs money and shares your money life with a model forever. finch uses claude once, to grow a parser, then never again for that bank.
+
+## what it does
+
+- **evolves a parser per bank.** claude writes children from their parents' mistakes. each runs in a fresh sealed sprite with no internet. the best two live, the rest die.
+- **proves it.** every bank keeps hidden texts that claude never sees. a parser that only memorized fails them.
+- **reads your texts.** forward texts from your phone or paste them in. finch reads the amount, direction, counterparty, date, balance and account, and keeps each account's latest balance.
+- **learns a new bank.** paste 6 texts from a bank finch has never seen. claude drafts the answers, you tick them, and finch evolves a parser for it.
+- **watches subscriptions.** it finds payments that repeat about monthly and warns when the price goes up, one is late, one is charged twice, or one is charged after you cancelled.
+- **shows its work.** an island view: each bank is an island, each parser a bird. a quest log shows each step of the proof, and a naturalist writes up every generation.
 
 ## how it works
 
@@ -91,13 +104,14 @@ sprite-env services create finch --cmd /home/sprite/finch/run.sh --http-port 808
 
 parsers written by claude only ever run in a creature. a run stops after 10 minutes (`-limit`), 8 generations or 200k tokens, and can be resumed.
 
-real runs with claude haiku 5.5. the first two used made-up uk alerts:
+real runs with claude haiku 5.5. the uk runs used made-up alerts:
 
 | date | parsers read | practice | hidden | time | cost |
 |---|---|---|---|---|---|
 | november 24 | 7 fields | 41% to 100% (10 alerts) | 43% to 100% (5 alerts) | 78 s | $0.008 |
 | november 25 | 8 fields, with the account | 44% to 100% (14 alerts) | 45% to 100% (7 alerts) | 174 s | $0.018 |
 | november 25 | 8 fields, rwandan mobile money, with names and ids replaced | 15% to 100% (20 alerts) | 20% to 100% (10 alerts) | 233 s | $0.018 |
+| november 25 | 8 fields, a ghanaian bank taught from the inbox, labels drafted by claude and checked by hand | 45% to 100% (8 alerts) | 44% to 100% (4 alerts) | 130 s | $0.008 |
 
 these are small tests, and the hidden alerts use the same layouts as the practice ones.
 
@@ -105,6 +119,13 @@ these are small tests, and the hidden alerts use the same layouts as the practic
 
 `testdata/` holds made-up alerts modelled on real formats. put your own in `testdata/private/<bank>.json`, which git ignores.
 
+## safety
+
+- **parsers never run next to your data.** each one runs in a creature sprite: no network, its own mount, pid, ipc and uts namespaces, a throwaway filesystem, a non-root user, limits on time, memory, processes and output, and a reset after every use.
+- **claude never sees the hidden texts,** and they never decide who survives.
+- **the api key never touches finch.** claude is reached through a sprites connector that holds the key and only finch's sprite may use.
+- **texts are deleted after 30 days.** pages never show alert text, and every endpoint that reads or writes your data needs a token.
+
 ## hackathon
 
-built for fly.io's hacksgiving, november 23 to 29, 2026. it will run on sprites and call claude through a sprites connector.
+built for fly.io's hacksgiving, november 23 to 29, 2026. it runs on sprites and calls claude through a sprites connector.
