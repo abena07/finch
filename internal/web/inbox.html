@@ -3,11 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{if(localStorage.getItem("finch-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+
 <title>finch inbox</title>
 <style>
 /* the same as the table view: island colours, serif headings on a highlight */
-:root { --paper:#ffffff; --ink:#14141f; --dim:#5c5a66; --line:#14141f; --soft:#f4f0e6; --sky:#9ec9e6; --gold:#f7c548; --mint:#8fdc9f; --rose:#f3a497; --good:#2f9e4f; --bad:#c43c2b }
-@media (prefers-color-scheme: dark) { :root { --paper:#14141f; --ink:#f4f0e6; --dim:#a9a6b5; --line:#f4f0e6; --soft:#22222e; --sky:#2b4c7e; --gold:#8a6d1c; --mint:#2f6b3f; --rose:#7a3226; --good:#7ee08f; --bad:#ff8a7a } }
+:root { --paper:#14141f; --ink:#f4f0e6; --dim:#a9a6b5; --line:#f4f0e6; --soft:#22222e; --sky:#2b4c7e; --gold:#8a6d1c; --mint:#2f6b3f; --rose:#7a3226; --good:#7ee08f; --bad:#ff8a7a }
+/* dark by default; the switch at the top turns on light */
+:root[data-theme="light"] { --paper:#ffffff; --ink:#14141f; --dim:#5c5a66; --line:#14141f; --soft:#f4f0e6; --sky:#9ec9e6; --gold:#f7c548; --mint:#8fdc9f; --rose:#f3a497; --good:#2f9e4f; --bad:#c43c2b }
+
 * { box-sizing:border-box } [hidden] { display:none !important }
 html, body { margin:0; background:var(--paper); color:var(--ink) }
 body { font:300 16px/1.6 Georgia,serif }
@@ -31,10 +35,11 @@ dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 } dt {
 
 /* each heading sits in a dashed box, like the island view */
 h1, h2 { display:inline-block; border:3px dashed var(--ink); padding:.2em .45em .25em }
+.theme { font:inherit; font-size:.9em; width:auto; margin:0; padding:2px 10px; cursor:pointer; background:transparent; color:inherit; border:2px solid currentColor; border-radius:0; box-shadow:none }
 </style>
 </head>
 <body>
-<nav class="bar"><a href="/">island view</a><a href="/table">table view</a></nav>
+<nav class="bar"><a href="/">island view</a><a href="/table">table view</a><button type="button" id="theme" class="theme" onclick="(function(b){var r=document.documentElement,l=r.dataset.theme!=='light';l?r.dataset.theme='light':delete r.dataset.theme;try{localStorage.setItem('finch-theme',l?'light':'dark')}catch(e){}b.textContent=l?'dark':'light'})(this)">light</button></nav>
 <main>
 <h1><span class="mark">inbox</span></h1>
 <p class="dim">paste a bank text and see what finch reads.</p>
@@ -200,5 +205,6 @@ $("send").onsubmit = async e => {
 };
 if (token) open().catch(() => { store.set(""); token = ""; $("app").hidden = true; $("login").hidden = false; });
 </script>
+<script>try{if(document.documentElement.dataset.theme==="light")document.getElementById("theme").textContent="dark"}catch(e){}</script>
 </body>
 </html>

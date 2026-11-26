@@ -3,14 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{if(localStorage.getItem("finch-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+
 <title>finch</title>
 <style>
 /* the island view's colours, with serif headings on a highlight */
-:root { --paper:#ffffff; --ink:#14141f; --muted:#5c5a66; --rule:#14141f; --button:#14141f; --button-ink:#f4f0e6; --soft:#f4f0e6; --soft-edge:#14141f;
+:root { --paper:#14141f; --ink:#f4f0e6; --muted:#a9a6b5; --rule:#f4f0e6; --button:#f4f0e6; --button-ink:#14141f; --soft:#22222e; --soft-edge:#f4f0e6;
+  --lavender:#2b4c7e; --sky:#2b4c7e; --butter:#8a6d1c; --mint:#2f6b3f; --rose:#7a3226; --good:#7ee08f; --mid:#f2b134; --bad:#ff8a7a }
+/* dark by default; the switch at the top turns on light */
+:root[data-theme="light"] { --paper:#ffffff; --ink:#14141f; --muted:#5c5a66; --rule:#14141f; --button:#14141f; --button-ink:#f4f0e6; --soft:#f4f0e6; --soft-edge:#14141f;
   --lavender:#9ec9e6; --sky:#9ec9e6; --butter:#f7c548; --mint:#8fdc9f; --rose:#f3a497; --good:#2f9e4f; --mid:#c98a12; --bad:#c43c2b }
 /* the island palette: sea blue, gold, grass green, warm red, sand */
-@media (prefers-color-scheme: dark) { :root { --paper:#14141f; --ink:#f4f0e6; --muted:#a9a6b5; --rule:#f4f0e6; --button:#f4f0e6; --button-ink:#14141f; --soft:#22222e; --soft-edge:#f4f0e6;
-  --lavender:#2b4c7e; --sky:#2b4c7e; --butter:#8a6d1c; --mint:#2f6b3f; --rose:#7a3226; --good:#7ee08f; --mid:#f2b134; --bad:#ff8a7a } }
+
 * { box-sizing:border-box }
 html, body { margin:0; background:var(--paper); color:var(--ink) }
 body { font:300 15px/1.6 "Merriweather",Georgia,serif; -webkit-font-smoothing:antialiased }
@@ -39,10 +43,11 @@ pre { font:12px/1.5 ui-monospace,monospace; overflow:auto; max-height:480px; mar
 
 /* each heading sits in a dashed box, like the island view */
 h1, h2 { display:inline-block; border:3px dashed var(--ink); padding:.2em .45em .25em }
+.theme { font:inherit; font-size:.9em; width:auto; margin:0; padding:2px 10px; cursor:pointer; background:transparent; color:inherit; border:2px solid currentColor; border-radius:0; box-shadow:none }
 </style>
 </head>
 <body>
-<nav class="bar"><a href="/">island view</a><a href="/inbox">inbox</a></nav>
+<nav class="bar"><a href="/">island view</a><a href="/inbox">inbox</a><button type="button" id="theme" class="theme" onclick="(function(b){var r=document.documentElement,l=r.dataset.theme!=='light';l?r.dataset.theme='light':delete r.dataset.theme;try{localStorage.setItem('finch-theme',l?'light':'dark')}catch(e){}b.textContent=l?'dark':'light'})(this)">light</button></nav>
 <main>
 <div class="hero"><h1><span class="mark">a parser for every bank, grown from one ancestor</span></h1>
 <p class="lede">finch learns to read the texts your bank sends you. claude writes small parsers, tests decide which survive, and the winner reads your texts with no ai. <span id="live" role="status" class="dim">connecting</span> <button id="again" hidden>reconnect</button></p></div>
@@ -175,5 +180,6 @@ async function connect() {
 $("again").onclick = connect;
 connect();
 </script>
+<script>try{if(document.documentElement.dataset.theme==="light")document.getElementById("theme").textContent="dark"}catch(e){}</script>
 </body>
 </html>

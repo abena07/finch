@@ -3,10 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{if(localStorage.getItem("finch-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+
 <title>finch</title>
 <style>
-:root { --bg:#ffffff; --ink:#111111; --dim:#5a5a5a; --line:#111111; --hp:#e0533d; --xp:#f2b134; --ok:#2f9e4f; --mp:#3d6aa8; --soft:#f1f1ec }
-@media (prefers-color-scheme: dark) { :root { --bg:#111111; --ink:#f5f5f0; --dim:#a8a8a0; --line:#f5f5f0; --soft:#1d1d1d } }
+:root { --bg:#111111; --ink:#f5f5f0; --dim:#a8a8a0; --line:#f5f5f0; --soft:#1d1d1d }
+/* dark by default; the switch at the top turns on light */
+:root[data-theme="light"] { --bg:#ffffff; --ink:#111111; --dim:#5a5a5a; --line:#111111; --hp:#e0533d; --xp:#f2b134; --ok:#2f9e4f; --mp:#3d6aa8; --soft:#f1f1ec }
+
 * { box-sizing:border-box }
 body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.6 "Press Start 2P",ui-monospace,"SF Mono",Menlo,Consolas,monospace; letter-spacing:.02em }
 header { max-width:1200px; margin:0 auto; padding:20px 16px 8px; text-align:center; border-bottom:4px dashed var(--line) }
@@ -42,10 +46,11 @@ ol.proof .mark { width:16px; flex:none; text-align:center }
 pre { font:11px/1.5 ui-monospace,monospace; overflow:auto; max-height:340px; margin:6px 0 0; background:#111; color:#f5f5f0; padding:8px } .add { color:#7ee08f } .del { color:#ff8a7a }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap }
 .sr button:focus { position:fixed; left:16px; bottom:16px; width:auto; height:auto; clip:auto; background:var(--xp); color:#111; border:3px solid #111; padding:6px 10px; font:inherit; z-index:9 }
+.theme { font:inherit; font-size:.9em; width:auto; margin:0; padding:2px 10px; cursor:pointer; background:transparent; color:inherit; border:2px solid currentColor; border-radius:0; box-shadow:none }
 </style>
 </head>
 <body>
-<header><h1>finch</h1><p>one ancestor, a parser for every bank. <span id="live" role="status">connecting</span> · <a href="/table">table view</a></p></header>
+<header><h1>finch</h1><p>one ancestor, a parser for every bank. <span id="live" role="status">connecting</span> · <a href="/table">table view</a> · <button type="button" id="theme" class="theme" onclick="(function(b){var r=document.documentElement,l=r.dataset.theme!=='light';l?r.dataset.theme='light':delete r.dataset.theme;try{localStorage.setItem('finch-theme',l?'light':'dark')}catch(e){}b.textContent=l?'dark':'light'})(this)">light</button></p></header>
 <main>
   <div class="screen px"><canvas id="map" width="320" height="200" role="img" aria-label="islands, one per bank, with their finches"></canvas></div>
   <div class="sr" id="keys" aria-label="islands and finches"></div>
@@ -277,5 +282,6 @@ async function connect() {
 }
 connect();
 </script>
+<script>try{if(document.documentElement.dataset.theme==="light")document.getElementById("theme").textContent="dark"}catch(e){}</script>
 </body>
 </html>
