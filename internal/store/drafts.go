@@ -81,7 +81,7 @@ func (s *Store) CloseDraft(id int64, status string) error {
 }
 
 // TokensSince counts the tokens used for claude since a time: evolution calls
-// (reserved ones count until they finish) and drafted labels.
+// (reserved ones count until they finish), drafted labels and report notes.
 func (s *Store) TokensSince(t time.Time) (int, error) {
 	var calls, drafts int
 	ms := t.UnixMilli()
@@ -91,5 +91,6 @@ func (s *Store) TokensSince(t time.Time) (int, error) {
 	if err := s.db.QueryRow(`SELECT COALESCE(SUM(in_tokens+out_tokens),0) FROM drafts WHERE created>=?`, ms).Scan(&drafts); err != nil {
 		return 0, err
 	}
-	return calls + drafts, nil
+	notes, err := notesTokensSince(s.db, t)
+	return calls + drafts + notes, err
 }

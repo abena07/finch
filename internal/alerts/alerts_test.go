@@ -471,3 +471,42 @@ func TestSkippedPaymentsCountAsAChange(t *testing.T) {
 		t.Fatalf("%+v", c)
 	}
 }
+
+func TestMonthlyReport(t *testing.T) {
+	f := setup(t)
+	f.learn(t, "b")
+	if err := f.Store.SetSender("mybank", "b"); err != nil {
+		t.Fatal(err)
+	}
+	pay := func(dir string, amount float64, who, date string) {
+		t.Helper()
+		b, _ := json.Marshal(map[string]any{"is_transaction": true, "amount": amount, "currency": "GHS", "direction": dir, "counterparty": who, "date": date, "account": "1234"})
+		f.send(t, "MyBank", string(b))
+	}
+	pay("debit", 100, "SHOP", "2026-10-02")
+	pay("debit", 30, "SHOP", "2026-11-02")
+	pay("debit", 20, " shop ", "2026-11-05")
+	pay("debit", 70, "GYM", "2026-11-09")
+	pay("credit", 500, "WORK", "2026-11-25")
+	months, err := f.Months()
+	if err != nil || len(months) != 2 || months[0] != "2026-11" {
+		t.Fatal(months, err)
+	}
+	rs, err := f.Reports("2026-11")
+	if err != nil || len(rs) != 1 {
+		t.Fatal(rs, err)
+	}
+	r := rs[0]
+	if r.In != 500 || r.Out != 120 || r.Payments != 3 || r.PrevOut != 100 || r.Change == nil || *r.Change != 20 {
+		t.Fatalf("%+v", r)
+	}
+	if len(r.Top) != 2 || r.Top[0].Name != "GYM" || r.Top[1].Amount != 50 || r.Top[1].Count != 2 {
+		t.Fatalf("names that differ only in case and spaces are one place: %+v", r.Top)
+	}
+	if r.Biggest == nil || r.Biggest.Name != "GYM" || r.Biggest.Date != "2026-11-09" {
+		t.Fatalf("%+v", r.Biggest)
+	}
+	if rs, _ := f.Reports("2026-09"); len(rs) != 0 {
+		t.Fatalf("an empty month has no report: %+v", rs)
+	}
+}

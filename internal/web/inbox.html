@@ -54,6 +54,7 @@ h1, h2 { display:inline-block; border:3px dashed var(--ink); padding:.2em .45em 
 <section id="out" role="status" hidden></section>
 <div id="changes" hidden></div>
 <h2><span class="mark gold">subscriptions</span></h2><div id="subs"></div>
+<h2><span class="mark">monthly report</span></h2><div id="report"></div>
 <h2><span class="mark mint">teach a new bank</span></h2><div id="teach"></div>
 <h2><span class="mark rose">accounts</span></h2><div id="accounts"></div>
 <h2><span class="mark">recent</span></h2><div id="recent"></div>
@@ -102,8 +103,36 @@ async function refresh() {
     return el("section", {}, el("p", { className: "bad" }, `${c.bank} may have changed how it writes. finch read its texts before, but could not read the last ${c.unread}, since ${c.since}.`),
       el("p", { className: "dim" }, c.alerts.length < 2 ? "their texts were deleted after 30 days. paste 2 new ones to re-learn." : `re-learning sends these ${c.alerts.length} texts to claude to draft answers. you check them, then finch evolves again, keeping the old texts so it still reads both.`), go, msg);
   }));
+  await report();
   await teach(list);
   $("recent").replaceChildren(...(list.length ? list.slice(-10).reverse().map(a => el("section", {}, el("p", { className: "dim" }, a.text || "original text deleted"), facts(a), tools(a))) : [el("p", { className: "dim" }, "none yet")]));
+}
+// report shows a month's sums, worked out by code, and the naturalist's note.
+let reportMonth = "";
+async function report() {
+  const data = await call("GET", "/report" + (reportMonth ? "?month=" + reportMonth : ""));
+  if (!data.month) return $("report").replaceChildren(el("p", { className: "dim" }, "nothing to report yet."));
+  reportMonth = data.month;
+  const pick = el("select", { ariaLabel: "month" }, ...data.months.map(m => el("option", { value: m, selected: m === data.month }, m)));
+  pick.onchange = () => { reportMonth = pick.value; report(); };
+  const sign = x => (x >= 0 ? "+" : "-") + Math.abs(x).toFixed(2);
+  $("report").replaceChildren(el("p", {}, pick), ...data.reports.map(r => {
+    const change = r.change == null ? "nothing to compare with last month." : `${Math.abs(r.change)}% ${r.change >= 0 ? "more" : "less"} went out than in ${r.prev_month}.`;
+    const note = r.note ? el("p", {}, el("strong", {}, "the naturalist: "), el("em", {}, r.note.note)) : null;
+    const ask = r.note ? null : el("button", { type: "button", className: "plain" }, "ask the naturalist for a note");
+    const msg = el("p", { className: "bad" });
+    if (ask) ask.onclick = async () => { ask.disabled = true; ask.textContent = "writing"; msg.textContent = "";
+      try { await call("POST", "/report/note", { month: r.month, currency: r.currency }); await report(); } catch (err) { msg.textContent = err.message; ask.disabled = false; ask.textContent = "ask the naturalist for a note"; } };
+    return el("section", {},
+      el("strong", {}, `${r.currency} · ${r.accounts.join(", ")}`),
+      el("div", {}, `in ${sign(r.in)} · out ${sign(-r.out)} · left ${sign(r.in - r.out)} ${r.currency}`),
+      el("div", { className: "dim" }, change),
+      r.top.length ? el("div", {}, "where it went: " + r.top.map(t => `${t.name} ${t.amount.toFixed(2)}` + (t.count > 1 ? ` (${t.count})` : "")).join(", ")) : null,
+      r.biggest ? el("div", {}, `biggest payment: ${r.biggest.name} ${r.biggest.amount.toFixed(2)} on ${r.biggest.date}`) : null,
+      r.subscriptions ? el("div", {}, `subscriptions cost about ${r.subscriptions.toFixed(2)} ${r.currency} a month`) : null,
+      ...(r.notes || []).map(n => el("div", { className: "bad" }, n)),
+      note, ask, ask ? el("p", { className: "dim" }, "the sums are worked out by finch. the note sends only these sums to claude, never your texts.") : null, msg);
+  }));
 }
 function tools(a) {
   const move = el("select", { ariaLabel: "move alert " + a.id + " to another bank" }, el("option", { value: "" }, "move to another bank"), ...options());

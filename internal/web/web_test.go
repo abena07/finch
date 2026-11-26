@@ -17,7 +17,9 @@ import (
 	"github.com/abena07/finch/internal/alerts"
 	"github.com/abena07/finch/internal/dataset"
 	"github.com/abena07/finch/internal/evolve"
+	"github.com/abena07/finch/internal/llm"
 	"github.com/abena07/finch/internal/store"
+	"github.com/abena07/finch/internal/teach"
 )
 
 const samples = `[{"text":"ALERTTEXT one","expected":{"is_transaction":false}},{"text":"ALERTTEXT two","holdout":true,"expected":{"is_transaction":false}}]`
@@ -298,5 +300,62 @@ func TestDailyClaudeAllowance(t *testing.T) {
 	}
 	if _, body := f.get(t, "/api/state"); !strings.Contains(body, `"demo":true`) {
 		t.Error("the page must know it is a demo")
+	}
+}
+
+type noteLLM struct {
+	calls  int
+	prompt string
+}
+
+func (n *noteLLM) Complete(_ context.Context, r llm.Request) (llm.Response, error) {
+	n.calls++
+	n.prompt = r.Prompt
+	return llm.Response{Text: "  a quiet month in the field.  ", Model: "m", InTokens: 10, OutTokens: 5}, nil
+}
+
+func TestNaturalistNote(t *testing.T) {
+	f := setup(t)
+	c := &noteLLM{}
+	f.app.Teach = &teach.Service{Store: f.st, LLM: c, Alerts: f.app.Alerts}
+	a, _, err := f.app.Alerts.Add("x", "SECRET TEXT")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Bank, a.Status, a.Parsed = "open-bank", store.Parsed, []byte(`{"is_transaction":true,"amount":12,"currency":"GHS","direction":"debit","counterparty":"SHOP","date":"2026-11-02"}`)
+	if err := f.st.FinishAlert(a); err != nil {
+		t.Fatal(err)
+	}
+	do := func(method, path, body string) (int, string) {
+		t.Helper()
+		req, _ := http.NewRequest(method, f.URL+path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer made-up")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(b)
+	}
+	if c, body := do("GET", "/report?month=2026-11", ""); c != 200 || !strings.Contains(body, `"out":12`) {
+		t.Fatal(c, body)
+	}
+	for range 2 {
+		if c, body := do("POST", "/report/note", `{"month":"2026-11","currency":"GHS"}`); c != 200 || !strings.Contains(body, `"note":"a quiet month in the field."`) {
+			t.Fatal(c, body)
+		}
+	}
+	if c.calls != 1 {
+		t.Errorf("a note is written once: %d calls", c.calls)
+	}
+	if strings.Contains(c.prompt, "SECRET") || !strings.Contains(c.prompt, "SHOP") {
+		t.Errorf("claude gets the sums, never the text: %s", c.prompt)
+	}
+	if code, _ := do("POST", "/report/note", `{"month":"2026-13","currency":"GHS"}`); code != 400 {
+		t.Error(code)
+	}
+	if _, body := do("GET", "/report?month=2026-11", ""); !strings.Contains(body, "a quiet month") {
+		t.Error("the report carries its note")
 	}
 }

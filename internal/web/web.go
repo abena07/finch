@@ -53,6 +53,7 @@ type Server struct {
 
 	streams  chan struct{}
 	drafting sync.Mutex
+	noting   sync.Mutex
 }
 
 func (s *Server) Handler() http.Handler {
@@ -78,6 +79,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /alerts/{id}", s.private(s.deleteAlert))
 	mux.HandleFunc("GET /subscriptions", s.private(s.subscriptions))
 	mux.HandleFunc("GET /changes", s.private(s.changes))
+	mux.HandleFunc("GET /report", s.private(s.report))
+	mux.HandleFunc("POST /report/note", s.private(s.note))
 	mux.HandleFunc("PUT /subscriptions", s.private(s.cancelSubscription))
 	mux.HandleFunc("GET /drafts", s.private(s.listDrafts))
 	mux.HandleFunc("POST /drafts", s.private(s.postDraft))
