@@ -26,12 +26,13 @@ open **https://finch-nature-yffy.sprites.app**. it is a demo copy with made-up d
 2. **click `gh-bank`.** this is a ghanaian bank taught from real texts with names and numbers changed. the party shows the two surviving finches, the quest log shows each step of the proof, and the field notebook is the naturalist's write-up of the run. its code is hidden, because its texts are private.
 3. **click `uk-bank`, then a bird.** this bank uses made-up texts, so you can read the python claude wrote and the diff from its parent.
 4. **open the table view** (the link under the title) for the same data as tables.
-5. **open the inbox** (`/inbox`) and enter the demo token from the hacksgiving submission form. the live site is a demo copy with made-up texts, so paste anything. a "try it" box at the top has three buttons:
+5. **open the inbox** (`/inbox`) and enter the demo token from the hacksgiving submission form. the live site is a demo copy with made-up texts, so paste anything. a "try it" box at the top has four buttons:
    - **a normal bank text** fills the box. press "read it": finch reads it in a few seconds with no ai, and the balance under accounts follows on from the last one.
    - **the bank changes its wording** sends 2 texts in a new style. a "bank changed?" warning appears with a re-learn button.
+   - **a charge after you cancelled** marks a subscription cancelled, then it charges again. a warning appears under subscriptions.
    - **6 texts from a bank finch has never seen** puts them under "teach a new bank". tick them, name the bank and send them to claude. check its answers, then save and evolve: a new island appears on the island view and evolves over a few minutes.
 
-   subscriptions already shows a price that went up and a charge that came twice. claude use is capped each day, and reading texts never uses it.
+   subscriptions already shows a price that went up, a charge that came twice and one that is late, across two accounts. claude use is capped each day, and reading texts never uses it.
 
 ## results
 
