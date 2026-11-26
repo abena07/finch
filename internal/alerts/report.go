@@ -27,14 +27,14 @@ type Report struct {
 	In            float64  `json:"in"`
 	Out           float64  `json:"out"`
 	Payments      int      `json:"payments"`
-	Top           []Spot   `json:"top"`               // where most money went, at most 5
-	Biggest       *Spot    `json:"biggest,omitempty"` // the largest single payment out
-	Subscriptions float64  `json:"subscriptions"`     // what active subscriptions cost a month
-	PrevMonth     string   `json:"prev_month"`        //
-	PrevOut       float64  `json:"prev_out"`          //
-	Change        *float64 `json:"change,omitempty"`  // percent change in money out since last month
-	Accounts      []string `json:"accounts"`          // bank · account, for the reader
-	Notes         []string `json:"notes,omitempty"`   // from subscriptions, for this month
+	Top           []Spot   `json:"top"`                              // where most money went, at most 5
+	Biggest       *Spot    `json:"biggest,omitempty"`                // the largest single payment out
+	Subscriptions float64  `json:"subscriptions_usual_monthly_cost"` // what active subscriptions usually cost a month, not what was paid
+	PrevMonth     string   `json:"prev_month"`                       //
+	PrevOut       float64  `json:"prev_out"`                         //
+	Change        *float64 `json:"change,omitempty"`                 // percent change in money out since last month
+	Accounts      []string `json:"accounts"`                         // bank · account, for the reader
+	Notes         []string `json:"notes,omitempty"`                  // from subscriptions, for this month
 }
 
 type monthTx struct {

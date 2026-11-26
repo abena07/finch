@@ -129,7 +129,7 @@ async function report() {
       el("div", { className: "dim" }, change),
       r.top.length ? el("div", {}, "where it went: " + r.top.map(t => `${t.name} ${t.amount.toFixed(2)}` + (t.count > 1 ? ` (${t.count})` : "")).join(", ")) : null,
       r.biggest ? el("div", {}, `biggest payment: ${r.biggest.name} ${r.biggest.amount.toFixed(2)} on ${r.biggest.date}`) : null,
-      r.subscriptions ? el("div", {}, `subscriptions cost about ${r.subscriptions.toFixed(2)} ${r.currency} a month`) : null,
+      r.subscriptions_usual_monthly_cost ? el("div", {}, `subscriptions usually cost about ${r.subscriptions_usual_monthly_cost.toFixed(2)} ${r.currency} a month`) : null,
       ...(r.notes || []).map(n => el("div", { className: "bad" }, n)),
       note, ask, ask ? el("p", { className: "dim" }, "the sums are worked out by finch. the note sends only these sums to claude, never your texts.") : null, msg);
   }));
