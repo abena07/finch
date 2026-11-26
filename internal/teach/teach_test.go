@@ -190,3 +190,48 @@ func TestNameOverTwoLinesKeepsItsSpace(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+func TestRelearnAddsToAKnownBank(t *testing.T) {
+	s, c, ids := setup(t, 7)
+	d, err := s.Draft(context.Background(), "new-bank", ids[:6])
+	if err != nil {
+		t.Fatal(err)
+	}
+	answers := map[int64]dataset.Transaction{}
+	for _, it := range items(t, d) {
+		answers[it.Alert] = it.Expected
+	}
+	if _, err := s.Approve(d.ID, answers); err != nil {
+		t.Fatal(err)
+	}
+	// The last text was never taught and its parser could not read it.
+	a, _ := s.Store.Alert(ids[6])
+	a.Bank, a.Status = "new-bank", store.Unread
+	if err := s.Store.FinishAlert(a); err != nil {
+		t.Fatal(err)
+	}
+	calls := c.calls
+	if _, err := s.Draft(context.Background(), "new-bank", ids[5:7]); !errors.Is(err, ErrInput) || c.calls != calls {
+		t.Fatalf("a text the parser read must not be re-taught: %v", err)
+	}
+	b, _ := s.Store.Alert(ids[5])
+	b.Bank, b.Status = "new-bank", store.Unread
+	if err := s.Store.FinishAlert(b); err != nil {
+		t.Fatal(err)
+	}
+	d, err = s.Draft(context.Background(), "new-bank", ids[5:7])
+	if err != nil {
+		t.Fatal(err)
+	}
+	answers = map[int64]dataset.Transaction{}
+	for _, it := range items(t, d) {
+		answers[it.Alert] = it.Expected
+	}
+	if _, err := s.Approve(d.ID, answers); err != nil {
+		t.Fatal(err)
+	}
+	bank, err := dataset.Load(s.Dir, "new-bank")
+	if err != nil || len(bank.Samples) != 8 {
+		t.Fatalf("old samples must be kept: %v %v", bank, err)
+	}
+}

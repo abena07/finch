@@ -209,3 +209,13 @@ func (s *Server) cancelSubscription(w http.ResponseWriter, r *http.Request) {
 	}
 	reply(w, http.StatusOK, map[string]bool{"cancelled": in.Cancelled})
 }
+
+// changes lists banks that may have changed how they write.
+func (s *Server) changes(w http.ResponseWriter, _ *http.Request) {
+	list, err := s.Alerts.Changes()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	reply(w, http.StatusOK, list)
+}

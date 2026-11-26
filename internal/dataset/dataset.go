@@ -112,6 +112,40 @@ func SavePrivate(dir, name string, samples []Sample) error {
 	return os.Link(tmp.Name(), filepath.Join(dir, name+".json"))
 }
 
+// AddPrivate adds samples to a bank that already exists, for when its texts
+// change. Earlier samples are kept, so the new parser must read both.
+func AddPrivate(dir, name string, samples []Sample) error {
+	if !ValidName(name) || !Exists(dir, name) {
+		return fmt.Errorf("no bank %q to add to", name)
+	}
+	dir = filepath.Join(dir, "private")
+	path := filepath.Join(dir, name+".json")
+	old, err := readFile(path)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	data, err := json.MarshalIndent(append(old, samples...), "", " ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".add-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := errors.Join(tmp.Sync(), tmp.Close()); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
+
 // Load reads a bank's public samples plus any private ones.
 func Load(dir, name string) (*Bank, error) {
 	if !bankName.MatchString(name) {

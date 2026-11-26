@@ -14,6 +14,7 @@ every bank writes its alerts differently: `GHS 50.00 debited from A/C xx1234`, `
 - **proves it.** every bank keeps hidden texts that claude never sees. a parser that only memorized fails them.
 - **reads your texts.** forward texts from your phone or paste them in. finch reads the amount, direction, counterparty, date, balance and account, and keeps each account's latest balance.
 - **learns a new bank.** paste 6 texts from a bank finch has never seen. claude drafts the answers, you tick them, and finch evolves a parser for it.
+- **notices when a bank changes how it writes.** if the parser stops reading a bank's texts, or skips ones that look like payments, finch flags it. one click re-teaches it from those texts, keeping the old ones, and the old parser stays in use until a new one passes.
 - **watches subscriptions.** it finds payments that repeat about monthly and warns when the price goes up, one is late, one is charged twice, or one is charged after you cancelled.
 - **shows its work.** an island view: each bank is an island, each parser a bird. a quest log shows each step of the proof, and a naturalist writes up every generation.
 
