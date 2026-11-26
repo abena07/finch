@@ -19,8 +19,9 @@ import (
 )
 
 const (
-	Min = 6 // fewer cannot be split into practice and hidden
-	Max = 30
+	Min     = 6 // fewer cannot be split into practice and hidden
+	Max     = 30
+	Relearn = 2 // a known bank keeps its old samples, so a few new texts are enough
 )
 
 // ErrInput marks a mistake the owner can fix.
@@ -58,11 +59,13 @@ func (s *Service) Draft(ctx context.Context, bank string, ids []int64) (*store.D
 	if !dataset.ValidName(bank) {
 		return nil, bad("a bank name is lowercase letters, numbers and dashes")
 	}
-	if dataset.Exists(s.Dir, bank) {
-		return nil, bad("%s already has samples", bank)
+	// A bank that exists can only be re-taught from texts its parser could not read.
+	known, least := dataset.Exists(s.Dir, bank), Min
+	if known {
+		least = Relearn
 	}
-	if len(ids) < Min || len(ids) > Max {
-		return nil, bad("choose %d to %d texts", Min, Max)
+	if len(ids) < least || len(ids) > Max {
+		return nil, bad("choose %d to %d texts", least, Max)
 	}
 	items, seen := map[int64]*Item{}, map[string]bool{}
 	var b strings.Builder
@@ -73,6 +76,9 @@ func (s *Service) Draft(ctx context.Context, bank string, ids []int64) (*store.D
 		}
 		if a == nil || a.Text == "" {
 			return nil, bad("alert %d has no text", id)
+		}
+		if known && (a.Bank != bank || a.Status != store.Unread && a.Status != store.NotTransaction) {
+			return nil, bad("%s already has samples. only texts its parser could not read or skipped can be added", bank)
 		}
 		if seen[a.Text] || items[id] != nil {
 			return nil, bad("alert %d is the same as another one", id)
@@ -183,10 +189,14 @@ func (s *Service) Approve(id int64, answers map[int64]dataset.Transaction) (stri
 		}
 		samples = append(samples, sample)
 	}
-	if tx == 0 {
+	if tx == 0 && !dataset.Exists(s.Dir, d.Bank) {
 		return "", bad("at least one practice text must be a transaction")
 	}
-	if err := dataset.SavePrivate(s.Dir, d.Bank, samples); err != nil {
+	save := dataset.SavePrivate
+	if dataset.Exists(s.Dir, d.Bank) {
+		save = dataset.AddPrivate
+	}
+	if err := save(s.Dir, d.Bank, samples); err != nil {
 		return "", err
 	}
 	for _, it := range items {

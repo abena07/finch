@@ -72,6 +72,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /alerts/{id}", s.private(s.moveAlert))
 	mux.HandleFunc("DELETE /alerts/{id}", s.private(s.deleteAlert))
 	mux.HandleFunc("GET /subscriptions", s.private(s.subscriptions))
+	mux.HandleFunc("GET /changes", s.private(s.changes))
 	mux.HandleFunc("PUT /subscriptions", s.private(s.cancelSubscription))
 	mux.HandleFunc("GET /drafts", s.private(s.listDrafts))
 	mux.HandleFunc("POST /drafts", s.private(s.postDraft))

@@ -399,3 +399,75 @@ func TestChargedTwice(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 }
+
+func TestBankChangeNoticed(t *testing.T) {
+	f := setup(t)
+	f.learn(t, "b")
+	f.learn(t, "never")
+	if err := f.Store.SetSender("mybank", "b"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Store.SetSender("other", "never"); err != nil {
+		t.Fatal(err)
+	}
+	changes := func() []Change {
+		t.Helper()
+		c, err := f.Changes()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	f.send(t, "MyBank", tx("debit", 5, 10, "4827", "2026-11-01"))
+	f.send(t, "other", "new words 1")
+	f.send(t, "other", "new words 2")
+	if a := f.send(t, "MyBank", "new words 1"); a.Status != store.Unread {
+		t.Fatalf("%+v", a)
+	}
+	if c := changes(); len(c) != 0 {
+		t.Fatalf("one odd text is not a change, and a bank never read is not one: %+v", c)
+	}
+	f.now = f.now.Add(time.Hour)
+	last := f.send(t, "MyBank", "new words 2")
+	c := changes()
+	if len(c) != 1 || c[0].Bank != "b" || c[0].Unread != 2 || len(c[0].Alerts) != 2 || c[0].Alerts[1] != last.ID || c[0].Since != "2026-11-25" {
+		t.Fatalf("%+v", c)
+	}
+	f.send(t, "MyBank", tx("credit", 1, 11, "4827", "2026-11-02"))
+	if c := changes(); len(c) != 0 {
+		t.Fatalf("a good read after means it still reads them: %+v", c)
+	}
+}
+
+func TestSkippedPaymentsCountAsAChange(t *testing.T) {
+	f := setup(t)
+	f.learn(t, "b")
+	if err := f.Store.SetSender("mybank", "b"); err != nil {
+		t.Fatal(err)
+	}
+	f.send(t, "MyBank", tx("debit", 5, 10, "4827", "2026-11-01"))
+	skip := func(text string) {
+		t.Helper()
+		// the echo parser reads this as not a payment, whatever the text says
+		a, _, err := f.Add("MyBank", `{"is_transaction":false,"note":"`+text+`"}`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := f.drain(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if a, _ = f.Store.Alert(a.ID); a.Status != store.NotTransaction {
+			t.Fatalf("%+v", a)
+		}
+	}
+	skip("your code is 123456")
+	skip("save 10% this weekend")
+	if c, _ := f.Changes(); len(c) != 0 {
+		t.Fatalf("codes and promos are not payments: %+v", c)
+	}
+	skip("you paid 23.45 GBP to a shop")
+	skip("£8.10 left your card")
+	if c, _ := f.Changes(); len(c) != 1 || c[0].Unread != 2 {
+		t.Fatalf("%+v", c)
+	}
+}

@@ -51,6 +51,7 @@ h1, h2 { display:inline-block; border:3px dashed var(--ink); padding:.2em .45em 
 <button>read it</button>
 </form>
 <section id="out" role="status" hidden></section>
+<div id="changes" hidden></div>
 <h2><span class="mark gold">subscriptions</span></h2><div id="subs"></div>
 <h2><span class="mark mint">teach a new bank</span></h2><div id="teach"></div>
 <h2><span class="mark rose">accounts</span></h2><div id="accounts"></div>
@@ -91,6 +92,15 @@ async function refresh() {
     return el("section", {}, el("strong", {}, s.name), el("div", {}, `about ${money(s.usual, s.currency)} every ${s.every_days} days · ${s.charges} charges · ` + (s.cancelled ? `cancelled ${s.cancelled}` : `next around ${s.next_due}`)),
       ...(s.notes || []).map(n => el("div", { className: "bad" }, n)), el("div", { className: "tools" }, b));
   }) : [el("p", { className: "dim" }, "none found yet. finch needs 3 charges about a month apart.")]));
+  const changes = await call("GET", "/changes");
+  $("changes").hidden = !changes.length;
+  $("changes").replaceChildren(...(changes.length ? [el("h2", {}, el("span", { className: "mark" }, "bank changed?"))] : []), ...changes.map(c => {
+    const go = el("button", { type: "button" }, "re-learn " + c.bank), msg = el("p", { className: "bad" });
+    go.disabled = c.alerts.length < 2;
+    go.onclick = async () => { go.disabled = true; msg.textContent = ""; try { await call("POST", "/drafts", { bank: c.bank, alerts: c.alerts.slice(-30) }); $("teach").dataset.key = ""; await refresh(); $("teach").scrollIntoView(); } catch (err) { msg.textContent = err.message; go.disabled = false; } };
+    return el("section", {}, el("p", { className: "bad" }, `${c.bank} may have changed how it writes. finch read its texts before, but could not read the last ${c.unread}, since ${c.since}.`),
+      el("p", { className: "dim" }, c.alerts.length < 2 ? "their texts were deleted after 30 days. paste 2 new ones to re-learn." : `re-learning sends these ${c.alerts.length} texts to claude to draft answers. you check them, then finch evolves again, keeping the old texts so it still reads both.`), go, msg);
+  }));
   await teach(list);
   $("recent").replaceChildren(...(list.length ? list.slice(-10).reverse().map(a => el("section", {}, el("p", { className: "dim" }, a.text || "original text deleted"), facts(a), tools(a))) : [el("p", { className: "dim" }, "none yet")]));
 }
