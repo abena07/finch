@@ -5,40 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>finch</title>
 <style>
-:root { --bg:#14141f; --panel:#f4f0e6; --ink:#14141f; --dim:#5c5a66; --edge:#14141f; --good:#2f9e4f; --mid:#c98a12; --bad:#c43c2b; --sea:#2b4c7e }
+:root { --bg:#ffffff; --ink:#111111; --dim:#5a5a5a; --line:#111111; --hp:#e0533d; --xp:#f2b134; --ok:#2f9e4f; --mp:#3d6aa8; --soft:#f1f1ec }
+@media (prefers-color-scheme: dark) { :root { --bg:#111111; --ink:#f5f5f0; --dim:#a8a8a0; --line:#f5f5f0; --soft:#1d1d1d } }
 * { box-sizing:border-box }
-body { margin:0; background:var(--bg); color:var(--panel); font:14px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace }
-header { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; padding:16px 16px 0; max-width:1200px; margin:0 auto }
-h1 { margin:0; font-size:26px; letter-spacing:4px; text-transform:uppercase; color:#f7c548; text-shadow:3px 3px 0 #c43c2b }
-header p { margin:0; color:#a9a6b5; text-transform:lowercase } header a { color:#9ec9e6 }
-main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; max-width:1200px; margin:0 auto; padding:12px 16px 40px }
-@media (max-width:860px) { main { grid-template-columns:1fr } }
-.screen { border:4px solid #f4f0e6; box-shadow:6px 6px 0 #c43c2b; background:var(--sea); line-height:0 }
+body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.6 "Press Start 2P",ui-monospace,"SF Mono",Menlo,Consolas,monospace; letter-spacing:.02em }
+header { max-width:1200px; margin:0 auto; padding:20px 16px 8px; text-align:center; border-bottom:4px dashed var(--line) }
+h1 { margin:0; font-size:44px; line-height:1.1; letter-spacing:6px; text-transform:uppercase; font-weight:900 }
+header p { margin:8px 0 0; color:var(--dim) } header a { color:var(--ink) }
+main { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:22px; max-width:1200px; margin:0 auto; padding:22px 16px 48px }
+@media (max-width:880px) { main { grid-template-columns:1fr } h1 { font-size:32px } }
+/* chunky pixel frame: four offset shadows make notched corners */
+.px { background:var(--bg); box-shadow:0 -4px 0 0 var(--line), 0 4px 0 0 var(--line), -4px 0 0 0 var(--line), 4px 0 0 0 var(--line), 0 10px 0 0 var(--line); margin:4px 4px 12px; padding:12px 14px }
+.screen { padding:0; line-height:0; overflow:hidden; align-self:start }
 canvas { width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; cursor:pointer; display:block }
-aside { display:flex; flex-direction:column; gap:14px; min-width:0 }
-.card { background:var(--panel); color:var(--ink); border:3px solid var(--edge); box-shadow:5px 5px 0 #2b4c7e; padding:10px 12px; overflow-wrap:anywhere }
-.card h2 { margin:0 0 6px; font-size:14px; letter-spacing:2px; text-transform:uppercase }
-.dim { color:var(--dim) } .small { font-size:12px }
-.tag { background:var(--mid); color:var(--ink); padding:0 5px; font-size:11px; text-transform:uppercase; white-space:nowrap }
+aside { display:flex; flex-direction:column; gap:10px; min-width:0 }
+.card { overflow-wrap:anywhere }
+.card h2 { margin:0 0 8px; font-size:14px; text-transform:uppercase; letter-spacing:2px }
+.dim { color:var(--dim) } .small { font-size:11px }
+.tag { background:var(--ink); color:var(--bg); padding:1px 6px; font-size:10px; text-transform:uppercase; white-space:nowrap }
 ol.proof { list-style:none; margin:6px 0 0; padding:0 } ol.proof li { display:flex; gap:8px; padding:3px 0; color:var(--dim) }
-ol.proof li.done { color:var(--ink) } ol.proof li.now { color:var(--ink); font-weight:700 } ol.proof li.fail { color:var(--bad) }
+ol.proof li.done { color:var(--ink) } ol.proof li.now { color:var(--ink); font-weight:700 } ol.proof li.fail { color:var(--hp) }
 ol.proof .mark { width:16px; flex:none; text-align:center }
-blockquote { margin:4px 0; font-style:italic }
-pre { font:11px/1.5 ui-monospace,monospace; overflow:auto; max-height:340px; margin:6px 0 0; background:#14141f; color:#f4f0e6; padding:8px } .add { color:#7ee08f } .del { color:#ff8a7a }
+.party { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px }
+.member { cursor:pointer; padding:6px; border:2px solid transparent } .member:hover, .member:focus-visible { border-color:var(--line); outline:none } .member.on { border-color:var(--line); background:var(--soft) }
+.member b { display:block; font-size:12px } .stat { display:flex; justify-content:space-between; font-size:10px; margin-top:4px }
+.bar { height:10px; border:2px solid var(--line); background:var(--soft); position:relative }
+.bar i { display:block; height:100%; background:var(--c) } .bar::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 9px,var(--bg) 9px 11px); opacity:.55 }
+.dialog { display:flex; gap:10px; align-items:flex-start } .dialog .who { flex:none; width:44px; height:44px; image-rendering:pixelated; background:var(--soft); border:2px solid var(--line) }
+.dialog blockquote { margin:0; font-size:12px; line-height:1.7 }
+pre { font:11px/1.5 ui-monospace,monospace; overflow:auto; max-height:340px; margin:6px 0 0; background:#111; color:#f5f5f0; padding:8px } .add { color:#7ee08f } .del { color:#ff8a7a }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap }
-.sr button:focus { position:fixed; left:16px; bottom:16px; width:auto; height:auto; clip:auto; background:#f7c548; color:#14141f; border:3px solid #14141f; padding:6px 10px; font:inherit; z-index:9 }
+.sr button:focus { position:fixed; left:16px; bottom:16px; width:auto; height:auto; clip:auto; background:var(--xp); color:#111; border:3px solid #111; padding:6px 10px; font:inherit; z-index:9 }
 </style>
 </head>
 <body>
 <header><h1>finch</h1><p>one ancestor, a parser for every bank. <span id="live" role="status">connecting</span> · <a href="/table">table view</a></p></header>
 <main>
-  <div class="screen"><canvas id="map" width="320" height="200" role="img" aria-label="islands, one per bank, with their finches"></canvas></div>
+  <div class="screen px"><canvas id="map" width="320" height="200" role="img" aria-label="islands, one per bank, with their finches"></canvas></div>
   <div class="sr" id="keys" aria-label="islands and finches"></div>
   <aside>
-    <section class="card" id="island"><h2>pick an island</h2><p class="dim">each island is a bank. each bird is a parser that reads that bank's texts. colour is accuracy, size is how much code it has.</p></section>
-    <section class="card"><h2>proof</h2><p class="dim small">no finch is trusted until it is tested in a sealed sprite, with no internet.</p><ol class="proof" id="proof"></ol></section>
-    <section class="card" id="finch" hidden></section>
-    <section class="card"><h2>field notebook</h2><div id="notes" class="dim">nothing written yet</div></section>
+    <section class="card px" id="island"><h2>pick an island</h2><p class="dim">each island is a bank. each bird is a parser that reads that bank's texts. colour is accuracy, size is how much code it has.</p></section>
+    <section class="card px"><h2>party</h2><div class="party" id="party"><p class="dim small">pick an island</p></div></section>
+    <section class="card px"><h2>quest log</h2><p class="dim small">no finch is trusted until it is tested in a sealed sprite, with no internet.</p><ol class="proof" id="proof"></ol></section>
+    <section class="card px" id="finch" hidden></section>
+    <section class="card px"><h2>field notebook</h2><div id="notes" class="dim">nothing written yet</div></section>
   </aside>
 </main>
 <script>
@@ -169,19 +179,36 @@ $("map").onclick = e => {
   if (hit) { hit.run.bank = L ? L.name : picked; pickBird(hit.c, hit.run); } else if (L) pickIsland(L.name); else { pickedFinch = null; $("finch").hidden = true; }
 };
 
+function avatar() {
+  // a tiny pixel portrait of the naturalist, in a pith helmet
+  const c = el("canvas", { className: "who", width: 11, height: 11 }), x = c.getContext("2d");
+  ["...yyyyy...", "..yyyyyyy..", ".kkkkkkkkk.", "...sssss...", "..sksssks..", "..sssssss..", "..ssskss...", "...sssss...", "..bbbbbbb..", ".bbbbwbbbb.", ".bbbbwbbbb."].forEach((r, i) => [...r].forEach((ch, j) => { if (ch === ".") return; x.fillStyle = { y: "#e8cf8a", k: "#111", s: "#c68b59", b: "#3d6aa8", w: "#f5f5f0" }[ch]; x.fillRect(j, i, 1, 1); }));
+  return c;
+}
+function party(run) {
+  if (!run) return $("party").replaceChildren(el("p", { className: "dim small" }, "pick an island"));
+  const alive = run.creatures.filter(c => c.alive && c.status === "scored").sort((a, b) => b.train - a.train).slice(0, 4);
+  const bar = (label, v, colour) => [el("div", { className: "stat" }, el("span", {}, label), el("span", {}, pct(v))), el("div", { className: "bar", style: `--c:${colour}` }, el("i", { style: `width:${Math.round(v * 100)}%` }))];
+  $("party").replaceChildren(...(alive.length ? alive.map(c => {
+    const m = el("div", { className: "member" + (c.id === pickedFinch ? " on" : ""), tabIndex: 0, role: "button", ariaLabel: `finch ${c.id}` },
+      el("b", {}, (c.id === run.best ? "★ " : "") + "finch " + c.id), el("div", { className: "dim small" }, `gen ${c.gen} · ${c.size} b`), ...bar("practice", c.train, "var(--hp)"), ...bar("hidden", c.holdout, "var(--xp)"));
+    const go = () => pickBird(c, Object.assign(run, { bank: picked })); m.onclick = go; m.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
+    return m;
+  }) : [el("p", { className: "dim small" }, "no survivors yet")]));
+}
 function side() {
   const b = state.banks.find(b => b.name === picked), run = b && latest(b);
   if (!b) {
     $("island").replaceChildren(el("h2", {}, picked === "unknown shore" ? "unknown shore" : "pick an island"), el("p", { className: "dim" }, picked === "unknown shore" ? "texts from banks finch has not learned yet wait here. once 6 or more are in, finch can learn the bank." : "each island is a bank. each bird is a parser that reads that bank's texts: green reads 95% or more, amber 70% or more, red less. faded birds died. the crowned one won. an egg is a bank that has not evolved yet."));
-    return proof(null);
+    party(null); return proof(null);
   }
   const t = run && leader(run);
   $("island").replaceChildren(el("h2", {}, b.name, " ", run && run.fake ? el("span", { className: "tag" }, "fake llm") : null),
     el("p", {}, about(b) + (t ? `: the best finch reads ${pct(t.train)} of its practice texts and ${pct(t.holdout)} of texts it never saw.` : ".")),
     el("p", { className: "dim small" }, `${b.train} practice texts, ${b.holdout} hidden, ${b.alerts} read since.` + (run ? ` ${run.generations.length - 1} generations, ${run.tokens.toLocaleString()} tokens, $${run.cost_usd.toFixed(3)}.` : "")));
-  proof(run);
+  proof(run); party(run);
   const notes = run ? run.generations.filter(g => g.journal).slice(-3).reverse() : [];
-  $("notes").replaceChildren(...(notes.length ? notes.map(g => el("div", {}, el("blockquote", {}, g.journal), el("div", { className: "dim small" }, `generation ${g.gen}` + (g.decision ? `: ${g.decision.action}` : "")))) : ["nothing written yet"]));
+  $("notes").replaceChildren(...(notes.length ? notes.map(g => el("div", { className: "dialog" }, avatar(), el("div", {}, el("b", { className: "small" }, "the naturalist · gen " + g.gen + (g.decision ? ` · ${g.decision.action}` : "")), el("blockquote", {}, g.journal)))) : ["nothing written yet"]));
 }
 
 // what has been proven about the newest generation
