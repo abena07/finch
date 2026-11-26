@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>finch</title>
 <style>
-/* the same look as the stash site: cream paper, brown ink, highlighted serif headings */
-:root { --paper:#fbf4eb; --ink:#3e2a24; --muted:#9c8b82; --rule:#e6dcd2; --button:#4e3832; --button-ink:#fbf4eb; --soft:#f3e8d8; --soft-edge:#e4d6c4;
-  --lavender:#e3dafb; --sky:#c9defb; --butter:#f8df86; --mint:#cfe8d5; --rose:#f6d6cf; --good:#3f7d56; --mid:#b4832a; --bad:#b0503f }
-@media (prefers-color-scheme: dark) { :root { --paper:#211915; --ink:#f3e8d8; --muted:#a8968c; --rule:#3a2d27; --button:#f3e8d8; --button-ink:#211915; --soft:#2e231e; --soft-edge:#43342d;
-  --lavender:#4a3f6b; --sky:#2f4a6b; --butter:#6b5a1f; --mint:#2f5a3e; --rose:#6b3a32; --good:#8fd0a6; --mid:#e2b45e; --bad:#f0a093 } }
+/* the island view's colours, with serif headings on a highlight */
+:root { --paper:#ffffff; --ink:#14141f; --muted:#5c5a66; --rule:#14141f; --button:#14141f; --button-ink:#f4f0e6; --soft:#f4f0e6; --soft-edge:#14141f;
+  --lavender:#9ec9e6; --sky:#9ec9e6; --butter:#f7c548; --mint:#8fdc9f; --rose:#f3a497; --good:#2f9e4f; --mid:#c98a12; --bad:#c43c2b }
+/* the island palette: sea blue, gold, grass green, warm red, sand */
+@media (prefers-color-scheme: dark) { :root { --paper:#14141f; --ink:#f4f0e6; --muted:#a9a6b5; --rule:#f4f0e6; --button:#f4f0e6; --button-ink:#14141f; --soft:#22222e; --soft-edge:#f4f0e6;
+  --lavender:#2b4c7e; --sky:#2b4c7e; --butter:#8a6d1c; --mint:#2f6b3f; --rose:#7a3226; --good:#7ee08f; --mid:#f2b134; --bad:#ff8a7a } }
 * { box-sizing:border-box }
 html, body { margin:0; background:var(--paper); color:var(--ink) }
 body { font:300 15px/1.6 "Merriweather",Georgia,serif; -webkit-font-smoothing:antialiased }
@@ -19,20 +20,20 @@ body { font:300 15px/1.6 "Merriweather",Georgia,serif; -webkit-font-smoothing:an
 main { max-width:58rem; margin:0 auto; padding:0 16px 64px }
 h1, h2 { font-family:"Instrument Serif",Georgia,serif; font-weight:400; letter-spacing:-.01em; line-height:1.1; margin:0 }
 h1 { font-size:clamp(2.2rem,5.5vw,3.2rem) } h2 { font-size:clamp(1.6rem,4vw,2.1rem); margin:3.2rem 0 1rem } h3 { font:600 1rem/1.3 "Merriweather",Georgia,serif; margin:2rem 0 .6rem }
-.mark { display:inline; padding:.05em .25em; box-decoration-break:clone; -webkit-box-decoration-break:clone; background:var(--lavender) }
+.mark { display:inline; padding:.05em .25em; box-decoration-break:clone; -webkit-box-decoration-break:clone; background:var(--lavender); box-shadow:3px 3px 0 var(--ink) }
 .mark.sky { background:var(--sky) } .mark.butter { background:var(--butter) } .mark.mint { background:var(--mint) } .mark.rose { background:var(--rose) }
 .hero { padding:clamp(2.5rem,8vh,5rem) 0 .5rem } .lede { margin:1.2rem 0 0; max-width:34rem }
 p { margin:4px 0 } .dim { color:var(--muted) }
 section { overflow-x:auto }
-table { border-collapse:collapse; width:100%; border-top:1px solid var(--rule) } th, td { text-align:left; padding:.7rem .8rem .7rem 0; border-bottom:1px solid var(--rule); white-space:nowrap; vertical-align:top }
+table { border-collapse:collapse; width:100%; border-top:3px solid var(--rule) } th, td { text-align:left; padding:.7rem .8rem .7rem 0; border-bottom:1px solid var(--rule); white-space:nowrap; vertical-align:top }
 th { color:var(--muted); font-weight:300 } td:first-child { font-weight:600 } td.n, th.n { text-align:right; font-variant-numeric:tabular-nums }
-button { font:inherit; color:var(--ink); background:var(--soft); border:1px solid var(--soft-edge); border-radius:999px; padding:.15rem .9rem; cursor:pointer; transition:transform .12s }
+button { font:inherit; color:var(--ink); background:var(--soft); border:2px solid var(--soft-edge); border-radius:0; box-shadow:2px 2px 0 var(--ink); padding:.15rem .9rem; cursor:pointer; transition:transform .12s }
 button:hover { transform:translateY(-1px) } button.on { background:var(--button); color:var(--button-ink); border-color:var(--button) }
 :focus-visible { outline:2px solid var(--ink); outline-offset:2px }
 svg { display:block; max-width:none } svg text { fill:var(--ink); font:12px "Merriweather",Georgia,serif }
-svg .edge { stroke:var(--rule); stroke-width:1.5; fill:none } svg .node { cursor:pointer } svg .dead { opacity:.4 }
+svg .edge { stroke:var(--muted); stroke-opacity:.45; stroke-width:1.5; fill:none } svg .node { cursor:pointer } svg .dead { opacity:.4 }
 blockquote { margin:.4rem 0 .2rem; font:italic 1.15rem/1.4 "Instrument Serif",Georgia,serif }
-pre { font:12px/1.5 ui-monospace,monospace; overflow:auto; max-height:480px; margin:8px 0 0; background:var(--soft); border:1px solid var(--soft-edge); border-radius:12px; padding:12px }
+pre { font:12px/1.5 ui-monospace,monospace; overflow:auto; max-height:480px; margin:8px 0 0; background:#14141f; color:#f4f0e6; padding:12px } pre .add { color:#7ee08f } pre .del { color:#ff8a7a }
 .add { color:var(--good) } .del { color:var(--bad) }
 .tag { background:var(--rose); padding:.05em .4em; font-size:.85rem; white-space:nowrap }
 .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 4px 0 6px } .legend { margin-bottom:8px; font-size:.9rem }
