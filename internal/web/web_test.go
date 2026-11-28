@@ -18,6 +18,7 @@ import (
 	"github.com/abena07/finch/internal/dataset"
 	"github.com/abena07/finch/internal/evolve"
 	"github.com/abena07/finch/internal/llm"
+	"github.com/abena07/finch/internal/notify"
 	"github.com/abena07/finch/internal/store"
 	"github.com/abena07/finch/internal/teach"
 )
@@ -367,5 +368,52 @@ func TestPagesAreWhole(t *testing.T) {
 		if code != 200 || len(body) < 5000 || !strings.Contains(body, marker) || !strings.Contains(body, "</html>") && !strings.Contains(body, "</body>") {
 			t.Errorf("%s: %d, %d bytes", path, code, len(body))
 		}
+	}
+}
+
+func TestNotificationButtons(t *testing.T) {
+	f := setup(t)
+	f.app.Actions = notify.NewSigner("made-up")
+	n := &store.Notification{Key: "b|GHS|gym|charged_twice|2026-11-20", Title: "finch · GYM charged twice", Body: "120.00 GHS on 2026-11-20."}
+	if ok, err := f.st.AddNotification(n); !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	ticket := func(a, key string, life time.Duration) string {
+		return "/act/" + f.app.Actions.Make(notify.Ticket{N: n.ID, A: a, K: key, X: time.Now().Add(life).Unix()})
+	}
+	post := func(path string) (int, string) {
+		t.Helper()
+		res, err := http.Post(f.URL+path, "", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(b)
+	}
+	cancel := ticket(notify.Cancel, "b|GHS|gym", time.Hour)
+	if code, body := f.get(t, cancel); code != 200 || !strings.Contains(body, `<form method="post">`) {
+		t.Fatal(code, body)
+	}
+	if c, _ := f.st.Cancelled(); len(c) != 0 {
+		t.Fatal("opening the link must not act, so link previews can't press it")
+	}
+	if code, body := post(cancel); code != 200 || !strings.Contains(body, "marked as cancelled") {
+		t.Fatal(code, body)
+	}
+	if c, _ := f.st.Cancelled(); len(c) != 1 {
+		t.Fatalf("i cancelled this marks it cancelled: %v", c)
+	}
+	if _, body := post(ticket(notify.Fine, "", time.Hour)); !strings.Contains(body, "already answered") {
+		t.Error("one answer per notification")
+	}
+	if list, _ := f.st.Notifications(5); list[0].Answer != notify.Cancel {
+		t.Errorf("%+v", list[0])
+	}
+	if code, _ := post(ticket(notify.Fine, "", -time.Hour)); code != 403 {
+		t.Error("an expired button is refused")
+	}
+	if code, _ := post("/act/not-a-ticket"); code != 403 {
+		t.Error("a made-up button is refused")
 	}
 }

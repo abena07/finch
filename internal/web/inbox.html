@@ -123,7 +123,7 @@ async function sentList() {
   const list = await call("GET", "/notifications");
   $("sent").replaceChildren(...(list.length ? list.map(n => el("section", {},
     el("strong", {}, n.title), ...n.body.split("\n").map(l => el("div", { className: l.startsWith("the naturalist") ? "dim" : "" }, l)),
-    el("div", { className: n.sent ? "good" : "dim" }, n.sent ? "sent" : "not sent: " + (n.error || "unknown")))) :
+    el("div", { className: n.sent ? "good" : "dim" }, (n.sent ? "sent" : "not sent: " + (n.error || "unknown")) + (n.answer ? ` · you answered: ${({ fine: "that's fine", cancel: "i cancelled this" })[n.answer] || n.answer}` : "")))) :
     [el("p", { className: "dim" }, "nothing yet. a double charge, a price rise or a charge after you cancelled is sent to your phone as it happens, with a line from the naturalist.")]));
 }
 // showLinks lists links found in texts and what the scout saw when it opened them.

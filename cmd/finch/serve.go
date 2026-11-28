@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -70,7 +71,9 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 	}
 	teacher := &teach.Service{Store: st, LLM: client, Alerts: inbox, Dir: *dir}
 	var watching sync.Mutex
-	notifier := &notify.Watcher{Alerts: inbox, Store: st, LLM: client, Allowed: allowed}
+	signer := notify.NewSigner(os.Getenv("FINCH_API_TOKEN"))
+	notifier := &notify.Watcher{Alerts: inbox, Store: st, LLM: client, Allowed: allowed, Signer: signer, BaseURL: strings.TrimRight(os.Getenv("FINCH_URL"), "/")}
+	teacher.OnRelearn = notifier.Relearn
 	if to := os.Getenv("FINCH_NOTIFY"); to != "" {
 		if err := notify.Valid(to); err != nil {
 			return err
@@ -152,7 +155,7 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 	}
 
 	app := &web.Server{Store: st, Dir: *dir, Token: os.Getenv("FINCH_API_TOKEN"), Alerts: inbox, Teach: teacher, Start: func(b string) error { return start(b) },
-		Demo: os.Getenv("FINCH_DEMO") == "1", DailyTokens: daily}
+		Demo: os.Getenv("FINCH_DEMO") == "1", DailyTokens: daily, Actions: signer}
 	srv := &http.Server{Addr: *addr, Handler: app.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() {
 		<-ctx.Done()

@@ -36,6 +36,8 @@ type Service struct {
 	LLM    llm.Client
 	Alerts *alerts.Service
 	Dir    string
+	// OnRelearn is told when the naturalist has drafted answers to re-learn a bank.
+	OnRelearn func(ctx context.Context, r *store.Relearn)
 }
 
 // Item is one alert with its suggested answer.

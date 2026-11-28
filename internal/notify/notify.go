@@ -29,7 +29,15 @@ func Valid(raw string) error {
 	return nil
 }
 
-func (s *Sender) Send(ctx context.Context, title, body string) error {
+// Button is one action on a notification. View buttons open a page; the others
+// open finch's confirm page, or post to it straight from the ntfy app.
+type Button struct {
+	Label string
+	URL   string
+	View  bool
+}
+
+func (s *Sender) Send(ctx context.Context, title, body string, buttons ...Button) error {
 	u, err := url.Parse(s.URL)
 	if err != nil {
 		return err
@@ -38,13 +46,13 @@ func (s *Sender) Send(ctx context.Context, title, body string) error {
 	host := strings.ToLower(u.Hostname())
 	switch {
 	case host == "discord.com" || host == "discordapp.com":
-		b, _ := json.Marshal(map[string]string{"content": "**" + title + "**\n" + body})
+		b, _ := json.Marshal(map[string]string{"content": "**" + title + "**\n" + body + links(buttons)})
 		req, err = http.NewRequestWithContext(ctx, "POST", s.URL, bytes.NewReader(b))
 		if err == nil {
 			req.Header.Set("Content-Type", "application/json")
 		}
 	case host == "hooks.slack.com":
-		b, _ := json.Marshal(map[string]string{"text": "*" + title + "*\n" + body})
+		b, _ := json.Marshal(map[string]string{"text": "*" + title + "*\n" + body + links(buttons)})
 		req, err = http.NewRequestWithContext(ctx, "POST", s.URL, bytes.NewReader(b))
 		if err == nil {
 			req.Header.Set("Content-Type", "application/json")
@@ -54,6 +62,17 @@ func (s *Sender) Send(ctx context.Context, title, body string) error {
 		if err == nil {
 			req.Header.Set("Title", title)
 			req.Header.Set("Tags", "bird")
+			var acts []string
+			for _, b := range buttons {
+				if b.View {
+					acts = append(acts, "view, "+b.Label+", "+b.URL)
+				} else { // posted by the app itself, never by a link preview
+					acts = append(acts, "http, "+b.Label+", "+b.URL+", method=POST, clear=true")
+				}
+			}
+			if len(acts) > 0 {
+				req.Header.Set("Actions", strings.Join(acts, "; "))
+			}
 		}
 	}
 	if err != nil {
@@ -73,4 +92,14 @@ func (s *Sender) Send(ctx context.Context, title, body string) error {
 		return fmt.Errorf("notification refused: %s", res.Status)
 	}
 	return nil
+}
+
+// links writes buttons as links for services without ntfy's buttons. Action
+// links open a confirm page, so a link preview can't press them.
+func links(buttons []Button) string {
+	var b strings.Builder
+	for _, x := range buttons {
+		b.WriteString("\n" + x.Label + ": " + x.URL)
+	}
+	return b.String()
 }
