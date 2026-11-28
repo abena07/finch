@@ -17,6 +17,7 @@ import (
 	"github.com/abena07/finch/internal/dataset"
 	"github.com/abena07/finch/internal/evolve"
 	"github.com/abena07/finch/internal/links"
+	"github.com/abena07/finch/internal/notify"
 	"github.com/abena07/finch/internal/scout"
 	"github.com/abena07/finch/internal/store"
 	"github.com/abena07/finch/internal/teach"
@@ -69,6 +70,13 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 	}
 	teacher := &teach.Service{Store: st, LLM: client, Alerts: inbox, Dir: *dir}
 	var watching sync.Mutex
+	notifier := &notify.Watcher{Alerts: inbox, Store: st, LLM: client, Allowed: allowed}
+	if to := os.Getenv("FINCH_NOTIFY"); to != "" {
+		if err := notify.Valid(to); err != nil {
+			return err
+		}
+		notifier.Send = &notify.Sender{URL: to}
+	}
 	inbox.OnRead = func() {
 		if !watching.TryLock() { // one look at a time
 			return
@@ -76,6 +84,7 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 		defer watching.Unlock()
 		wctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 		defer cancel()
+		notifier.Check(wctx)
 		teacher.Watch(wctx, allowed)
 	}
 	if *scoutName != "" {

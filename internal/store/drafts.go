@@ -100,5 +100,9 @@ func (s *Store) TokensSince(t time.Time) (int, error) {
 		return 0, err
 	}
 	relearns, err := relearnTokensSince(s.db, t)
-	return calls + drafts + notes + links + relearns, err
+	if err != nil {
+		return 0, err
+	}
+	notified, err := notifyTokensSince(s.db, t)
+	return calls + drafts + notes + links + relearns + notified, err
 }

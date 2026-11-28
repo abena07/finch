@@ -48,6 +48,7 @@ finch acts on its own, and only calls claude where judgement is needed:
 
 - **it runs evolution itself.** after every generation, claude as the naturalist decides whether to continue, branch, stop or ask for more examples, and writes up what it saw.
 - **it notices when something changes,** and decides what to do. when a bank rewords its texts, the naturalist judges whether they are payments written a new way, too few to tell, or junk like a promotion or a scam. if it wants to re-learn, finch drafts the answers itself and asks you to check them; nothing is learned until you approve. it also flags a price that rises and a charge that comes twice or after you cancelled.
+- **it tells you at once.** a double charge, a price rise or a charge after you cancelled goes to your phone as it happens, with a line from the naturalist.
 - **it goes and looks.** when a text holds a link, it sends the scout to browse it in a throwaway sprite and decides whether it's a scam.
 
 what it deliberately doesn't do is send every text to a model. once a bank has a winning parser, reading that bank is instant and free.
@@ -131,6 +132,7 @@ all of this comes from the texts alone, with no llm:
 - **a late payment**, more than 7 days after it was due.
 - **a double charge**, two within 10 days.
 - **a charge after cancelling**, once you have marked a subscription cancelled.
+- **a phone notification** for a double charge, a price rise or a charge after you cancelled, sent as it happens, once, for charges from the last two weeks. it carries the name, the amount, the date and one line from the naturalist, written from those sums alone and within the daily claude limit; it never carries the text. finch posts to an [ntfy](https://ntfy.sh) topic, or to a discord or slack webhook. on the live demo, the inbox lists what was sent.
 - **a monthly report**: money in and out across every account, the change since last month, the five places most money went, the biggest payment and what subscriptions cost a month. finch does the sums; on request claude, as the naturalist, writes a short note about the month from those sums alone, never the texts, and the note is kept so it is only written once.
 - **a bank that rewords its texts**: 2 in a row the parser couldn't read, or set aside even though they show an amount in that bank's currency. the naturalist then decides on its own, at most once a day per bank: re-learn, wait for more texts, or ignore them as not payments. it is told the texts are untrusted, since anyone can send them. to re-learn, finch drafts answers for you to check, then evolves from those texts plus the old ones, and the current parser keeps working until a new one passes. the re-learn button stays as a manual override, and when the daily claude limit is reached the button is the only way.
 
@@ -173,7 +175,7 @@ go run ./cmd/finch serve                         # open http://127.0.0.1:8080
 
 running parsers locally is not sandboxed, so stick to parsers you trust.
 
-for sprites, set up a sprite for finch (`finch-nature`), a creature sprite (`finch-creature-1`), a scout sprite (`finch-creature-scout`) with playwright and chromium installed, an anthropic connector only `finch-nature` can use, and a sprites token restricted to the `finch-creature` prefix. `.env.example` lists the settings. put them in `~/.finch/env` on `finch-nature` and start finch as a service that sleeps when nobody needs it:
+for sprites, set up a sprite for finch (`finch-nature`), a creature sprite (`finch-creature-1`), a scout sprite (`finch-creature-scout`) with playwright and chromium installed, an anthropic connector only `finch-nature` can use, and a sprites token restricted to the `finch-creature` prefix. `.env.example` lists the settings. to get phone notifications, set `FINCH_NOTIFY` to an ntfy topic such as `https://ntfy.sh/a-long-secret-name` and subscribe to it in the ntfy app, or set it to a discord or slack webhook. put them in `~/.finch/env` on `finch-nature` and start finch as a service that sleeps when nobody needs it:
 
 ```sh
 sprite-env services create finch --cmd /home/sprite/finch/run.sh --http-port 8080

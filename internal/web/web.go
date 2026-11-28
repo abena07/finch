@@ -81,6 +81,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /changes", s.private(s.changes))
 	mux.HandleFunc("GET /report", s.private(s.report))
 	mux.HandleFunc("GET /links", s.private(s.listLinks))
+	mux.HandleFunc("GET /notifications", s.private(s.listNotifications))
 	mux.HandleFunc("GET /links/{id}/shot", s.private(s.linkShot))
 	if s.Demo {
 		mux.HandleFunc("GET /test/scam", s.testScamPage)

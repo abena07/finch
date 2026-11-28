@@ -27,6 +27,22 @@ type Subscription struct {
 	NextDue   string   `json:"next_due"`
 	Cancelled string   `json:"cancelled,omitempty"`
 	Notes     []string `json:"notes,omitempty"`
+	Events    []Event  `json:"events,omitempty"` // the notes worth telling the owner about at once
+}
+
+// Event kinds that finch tells the owner about at once.
+const (
+	PriceUp      = "price_up"
+	ChargedTwice = "charged_twice"
+	AfterCancel  = "after_cancel"
+)
+
+// Event is one change worth a phone notification.
+type Event struct {
+	Kind   string  `json:"kind"`
+	Amount float64 `json:"amount"`
+	Date   string  `json:"date"` // of the charge that caused it
+	Note   string  `json:"note"`
 }
 
 type charge struct {
@@ -122,6 +138,9 @@ func (s *Service) Subscriptions() ([]Subscription, error) {
 				note += ". earlier charges also varied, so it may be an exchange rate"
 			}
 			sub.Notes = append(sub.Notes, note)
+			if diff > 0 {
+				sub.Events = append(sub.Events, Event{PriceUp, last.amount, sub.LastDate, note})
+			}
 		}
 		for _, d := range doubles {
 			note := fmt.Sprintf("looks like you were charged twice: %.2f %s again on %s, though it is usually once every %d days", d.amount, sub.Currency, d.date.Format(time.DateOnly), every)
@@ -129,12 +148,15 @@ func (s *Service) Subscriptions() ([]Subscription, error) {
 				note += ". the text was the same as an earlier one, so it may just be the same text sent twice"
 			}
 			sub.Notes = append(sub.Notes, note)
+			sub.Events = append(sub.Events, Event{ChargedTwice, d.amount, d.date.Format(time.DateOnly), note})
 		}
 		if when, ok := cancelled[key]; ok {
 			sub.Cancelled = when.UTC().Format(time.DateOnly)
 			for _, c := range cs {
 				if !c.date.Before(when.UTC().Truncate(24 * time.Hour)) {
-					sub.Notes = append(sub.Notes, fmt.Sprintf("charged %.2f %s on %s, after you marked it cancelled", c.amount, sub.Currency, c.date.Format(time.DateOnly)))
+					note := fmt.Sprintf("charged %.2f %s on %s, after you marked it cancelled", c.amount, sub.Currency, c.date.Format(time.DateOnly))
+					sub.Notes = append(sub.Notes, note)
+					sub.Events = append(sub.Events, Event{AfterCancel, c.amount, c.date.Format(time.DateOnly), note})
 				}
 			}
 		} else if late := today.Sub(last.date.AddDate(0, 0, every)).Hours() / 24; late > 7 {
