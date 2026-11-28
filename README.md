@@ -10,7 +10,7 @@ https://github.com/user-attachments/assets/f4d2e644-9e1b-436b-8973-e12a711c8ddb
 
 
 
-*a tour of just under two minutes. the pixel art comes from finch's own page, two clips are the real app, every text in it is invented, and the music and sound were composed for it.*
+*under two minutes: finch's own pixel art, two clips of the real app, made-up texts and original music.*
 
 ## the problem
 
