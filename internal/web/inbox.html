@@ -102,12 +102,14 @@ async function refresh() {
   $("changes").replaceChildren(...(changes.length ? [el("h2", {}, el("span", { className: "mark" }, "bank changed?"))] : []), ...changes.map(c => {
     const go = el("button", { type: "button" }, "re-learn " + c.bank), msg = el("p", { className: "bad" });
     go.disabled = c.alerts.length < 2;
+    const drafted = c.naturalist && c.naturalist.decision === "relearn" && c.naturalist.draft; // answers already wait to be checked
     go.onclick = async () => { go.disabled = true; msg.textContent = ""; try { await call("POST", "/drafts", { bank: c.bank, alerts: c.alerts.slice(-30) }); $("teach").dataset.key = ""; await refresh(); $("teach").scrollIntoView(); } catch (err) { msg.textContent = err.message; go.disabled = false; } };
     const n = c.naturalist, says = n && ({ relearn: `the naturalist wants to re-learn ${c.bank}. check ${n.alerts.length === 1 ? "this answer" : "these " + n.alerts.length + " answers"} under "teach a new bank" to finish. nothing is learned until you approve.`,
       wait: "the naturalist will wait for more texts before re-learning.", ignore: "the naturalist thinks these aren't payments, so the parser stays as it is." })[n.decision];
     return el("section", {}, el("p", { className: "bad" }, `${c.bank} may have changed how it writes. finch read its texts before, but could not read the last ${c.unread}, since ${c.since}.`),
       says ? el("p", {}, el("strong", {}, says), n.reason ? el("span", { className: "dim" }, " " + n.reason) : null) : null,
-      el("p", { className: "dim" }, c.alerts.length < 2 ? "their texts were deleted after 30 days. paste 2 new ones to re-learn." : `re-learning sends these ${c.alerts.length} texts to claude to draft answers. you check them, then finch evolves again, keeping the old texts so it still reads both.`), go, msg);
+      ...(drafted ? [] : [
+      el("p", { className: "dim" }, c.alerts.length < 2 ? "their texts were deleted after 30 days. paste 2 new ones to re-learn." : `re-learning sends these ${c.alerts.length} texts to claude to draft answers. you check them, then finch evolves again, keeping the old texts so it still reads both.`), go]), msg);
   }));
   await report();
   await showLinks();
