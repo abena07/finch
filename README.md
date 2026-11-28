@@ -180,11 +180,7 @@ the alerts in `testdata/` are invented, modelled on real formats. your own belon
 
 ## what finch can't do yet
 
-- there is a single creature sprite, so parsers wait their turn. one generation takes one to two minutes.
 - there are only a few hidden texts and they share layouts with the practice ones, so 100% means finch mastered those layouts, not every message a bank might send.
-- it only reads text alerts, mostly in english.
-- a promotion that mentions an amount can set off the bank-changed check. it only ever suggests re-learning and never swaps a parser by itself.
-- a subscription needs 3 charges before it appears.
-- the monthly report groups spending by place, such as CORNER SHOP, not by kind, such as food. you can't ask finch questions about your money yet.
 - the link check catches pages that ask for secrets or push downloads. a scam page that only shows a phone number to call, or that hides from browsers it doesn't like, can still look fine.
-- the inbox belongs to one person with one token. on the live demo every visitor shares a token, so you may spot texts someone else pasted.
+- it only reads text alerts, mostly in english.
+- on the live demo every visitor shares one token, so you may spot texts someone else pasted.
