@@ -63,6 +63,21 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 	inbox := alerts.New(st, run, awake.Hold)
 	work.Go(func() { inbox.Work(ctx) })
 	daily, _ := strconv.Atoi(os.Getenv("FINCH_DAILY_TOKENS"))
+	allowed := func() bool {
+		used, err := st.TokensSince(time.Now().Add(-24 * time.Hour))
+		return err == nil && (daily <= 0 || used < daily)
+	}
+	teacher := &teach.Service{Store: st, LLM: client, Alerts: inbox, Dir: *dir}
+	var watching sync.Mutex
+	inbox.OnRead = func() {
+		if !watching.TryLock() { // one look at a time
+			return
+		}
+		defer watching.Unlock()
+		wctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+		defer cancel()
+		teacher.Watch(wctx, allowed)
+	}
 	if *scoutName != "" {
 		m, err := creature.NewSprite(sprites.New(os.Getenv("SPRITES_TOKEN")), *scoutName)
 		if err != nil {
@@ -70,10 +85,7 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 		}
 		checker := links.New(st, &scout.Scout{M: m}, client)
 		checker.Hold = awake.Hold
-		checker.Allowed = func() bool {
-			used, err := st.TokensSince(time.Now().Add(-24 * time.Hour))
-			return err == nil && (daily <= 0 || used < daily)
-		}
+		checker.Allowed = allowed
 		inbox.OnAdd = func(a *store.Alert) { checker.Queue(a.ID, a.Text) }
 		work.Go(func() { checker.Work(ctx) })
 	}
@@ -130,7 +142,7 @@ func serveCmd(ctx context.Context, args []string) (err error) {
 		}
 	}
 
-	app := &web.Server{Store: st, Dir: *dir, Token: os.Getenv("FINCH_API_TOKEN"), Alerts: inbox, Teach: &teach.Service{Store: st, LLM: client, Alerts: inbox, Dir: *dir}, Start: func(b string) error { return start(b) },
+	app := &web.Server{Store: st, Dir: *dir, Token: os.Getenv("FINCH_API_TOKEN"), Alerts: inbox, Teach: teacher, Start: func(b string) error { return start(b) },
 		Demo: os.Getenv("FINCH_DEMO") == "1", DailyTokens: daily}
 	srv := &http.Server{Addr: *addr, Handler: app.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 15 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() {

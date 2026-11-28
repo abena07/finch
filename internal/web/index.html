@@ -221,6 +221,12 @@ function side() {
     el("p", { className: "dim small" }, `${b.train} practice texts, ${b.holdout} hidden, ${b.alerts} read since.` + (run ? ` ${run.generations.length - 1} generations, ${run.tokens.toLocaleString()} tokens, $${run.cost_usd.toFixed(3)}.` : "")));
   proof(run); party(run);
   const notes = run ? run.generations.filter(g => g.journal).slice(-3).reverse() : [];
+  // the naturalist's decision about a change in wording, in fixed words: its own
+  // reason was written after reading private texts, so it stays in the inbox
+  const said = { relearn: "this bank seems to write its texts a new way. i have drafted answers for the owner to check before it learns again.",
+    wait: "something changed, but there are too few texts to be sure. i shall wait for more.", ignore: "the new texts don't look like payments. the parser stays as it is." };
+  const watch = b.naturalist && said[b.naturalist.decision] ? [el("div", { className: "dialog" }, avatar(), el("div", {}, el("b", { className: "small" }, "the naturalist · bank changed? · " + b.naturalist.decision), el("blockquote", {}, said[b.naturalist.decision])))] : [];
+  if (watch.length || notes.length) return $("notes").replaceChildren(...watch, ...notes.map(g => el("div", { className: "dialog" }, avatar(), el("div", {}, el("b", { className: "small" }, "the naturalist · gen " + g.gen + (g.decision ? ` · ${g.decision.action}` : "")), el("blockquote", {}, g.journal)))));
   $("notes").replaceChildren(...(notes.length ? notes.map(g => el("div", { className: "dialog" }, avatar(), el("div", {}, el("b", { className: "small" }, "the naturalist · gen " + g.gen + (g.decision ? ` · ${g.decision.action}` : "")), el("blockquote", {}, g.journal)))) : ["nothing written yet"]));
 }
 
