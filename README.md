@@ -51,7 +51,7 @@ finch acts on its own, and only calls claude where judgement is needed:
 - **it tells you at once.** a double charge, a price rise or a charge after you cancelled goes to your phone as it happens, with a line from the naturalist.
 - **it goes and looks.** when a text holds a link, it sends the scout to browse it in a throwaway sprite and decides whether it's a scam.
 
-what it deliberately doesn't do is send every text to a model. once a bank has a winning parser, reading that bank is instant and free.
+what it deliberately doesn't do is send every text to a model. once a bank has a winning parser, reading that bank takes seconds and costs nothing.
 
 ## take the tour
 
