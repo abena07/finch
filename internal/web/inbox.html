@@ -57,6 +57,7 @@ h1, h2 { display:inline-block; border:3px dashed var(--ink); padding:.2em .45em 
 <div id="changes" hidden></div>
 <h2><span class="mark rose">links in texts</span></h2><div id="links"></div>
 <h2><span class="mark gold">subscriptions</span></h2><div id="subs"></div>
+<h2><span class="mark">sent to your phone</span></h2><div id="sent"></div>
 <h2><span class="mark">monthly report</span></h2><div id="report"></div>
 <h2><span class="mark mint">teach a new bank</span></h2><div id="teach"></div>
 <h2><span class="mark rose">accounts</span></h2><div id="accounts"></div>
@@ -111,10 +112,19 @@ async function refresh() {
       ...(drafted ? [] : [
       el("p", { className: "dim" }, c.alerts.length < 2 ? "their texts were deleted after 30 days. paste 2 new ones to re-learn." : `re-learning sends these ${c.alerts.length} texts to claude to draft answers. you check them, then finch evolves again, keeping the old texts so it still reads both.`), go]), msg);
   }));
+  await sentList();
   await report();
   await showLinks();
   await teach(list);
   $("recent").replaceChildren(...(list.length ? list.slice(-10).reverse().map(a => el("section", {}, el("p", { className: "dim" }, a.text || "original text deleted"), facts(a), tools(a))) : [el("p", { className: "dim" }, "none yet")]));
+}
+// sentList shows the notifications finch sent to the owner's phone.
+async function sentList() {
+  const list = await call("GET", "/notifications");
+  $("sent").replaceChildren(...(list.length ? list.map(n => el("section", {},
+    el("strong", {}, n.title), ...n.body.split("\n").map(l => el("div", { className: l.startsWith("the naturalist") ? "dim" : "" }, l)),
+    el("div", { className: n.sent ? "good" : "dim" }, n.sent ? "sent" : "not sent: " + (n.error || "unknown")))) :
+    [el("p", { className: "dim" }, "nothing yet. a double charge, a price rise or a charge after you cancelled is sent to your phone as it happens, with a line from the naturalist.")]));
 }
 // showLinks lists links found in texts and what the scout saw when it opened them.
 const shots = {};

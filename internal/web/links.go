@@ -49,3 +49,12 @@ func (s *Server) testScamPage(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("X-Robots-Tag", "noindex")
 	w.Write([]byte(testScam))
 }
+
+func (s *Server) listNotifications(w http.ResponseWriter, _ *http.Request) {
+	list, err := s.Store.Notifications(20)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	reply(w, http.StatusOK, list)
+}

@@ -78,6 +78,8 @@ func (Fake) Complete(_ context.Context, r Request) (Response, error) {
 			action = "stop"
 		}
 		res.Text = `{"action":"` + action + `","reason":"prepared reply","journal":"The population changed a little today. The fitter survived."}`
+	} else if r.Kind == "notify" {
+		res.Text = "a familiar visitor returned to the account."
 	} else if r.Kind == "relearn" {
 		res.Text = `{"decision":"wait","reason":"the fake naturalist always waits for more texts."}`
 	} else if r.Kind == "link" {
