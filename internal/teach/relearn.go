@@ -94,7 +94,7 @@ func (s *Service) Consider(ctx context.Context, c alerts.Change) (*store.Relearn
 		}
 	}
 	b.WriteString("</texts>\n")
-	res, err := s.LLM.Complete(ctx, llm.Request{Kind: "relearn", System: relearnSystem, Prompt: b.String(), MaxTokens: 300})
+	res, err := s.LLM.Complete(ctx, llm.Request{Kind: "relearn", System: relearnSystem, Prompt: b.String(), MaxTokens: 1500})
 	if err != nil {
 		return nil, err
 	}
