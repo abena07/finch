@@ -10,7 +10,7 @@ https://github.com/user-attachments/assets/f4d2e644-9e1b-436b-8973-e12a711c8ddb
 
 
 
-*under two minutes: finch's own pixel art, two clips of the real app, made-up texts and original music.*
+*under two minutes: finch's own pixel art and two clips of the real app.*
 
 ## the problem
 
