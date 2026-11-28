@@ -17,9 +17,9 @@ import (
 func TestFind(t *testing.T) {
 	cases := map[string][]string{
 		"your wallet is on hold. confirm at https://sample-wallet.example/confirm?id=1.": {"https://sample-wallet.example/confirm?id=1"},
-		"visit www.example.com, or bit.ly/abc!":                                         {"www.example.com", "bit.ly/abc"},
-		"Acct: xxxx1234\nAvail.Bal: GHS1,204.11\nAmt: GHS30.00 DR":                     nil,
-		"a http://a.com b http://b.com c http://c.com":                                  {"http://a.com", "http://b.com"},
+		"visit www.example.com, or bit.ly/abc!":                                          {"www.example.com", "bit.ly/abc"},
+		"Acct: xxxx1234\nAvail.Bal: GHS1,204.11\nAmt: GHS30.00 DR":                       nil,
+		"a http://a.com b http://b.com c http://c.com":                                   {"http://a.com", "http://b.com"},
 	}
 	for text, want := range cases {
 		if got := Find(text, PerText); !reflect.DeepEqual(got, want) {

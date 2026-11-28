@@ -28,6 +28,7 @@ type Service struct {
 	Hold   func(context.Context) (release func(), err error) // keeps the Sprite awake
 	Now    func() time.Time
 	OnAdd  func(a *store.Alert) // told about each new alert, such as to check its links
+	OnRead func()               // told after a batch of alerts has been read
 
 	wake chan struct{}
 }
@@ -113,6 +114,9 @@ func (s *Service) drain(ctx context.Context) error {
 		if list, err = s.Store.Alerts(store.Pending, 100); err != nil {
 			return err
 		}
+	}
+	if s.OnRead != nil {
+		go s.OnRead()
 	}
 	return nil
 }

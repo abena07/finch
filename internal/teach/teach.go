@@ -19,9 +19,9 @@ import (
 )
 
 const (
-	Min     = 6 // fewer cannot be split into practice and hidden
-	Max     = 30
-	Relearn = 2 // a known bank keeps its old samples, so a few new texts are enough
+	Min        = 6 // fewer cannot be split into practice and hidden
+	Max        = 30
+	MinRelearn = 2 // a known bank keeps its old samples, so a few new texts are enough
 )
 
 // ErrInput marks a mistake the owner can fix.
@@ -62,7 +62,7 @@ func (s *Service) Draft(ctx context.Context, bank string, ids []int64) (*store.D
 	// A bank that exists can only be re-taught from texts its parser could not read.
 	known, least := dataset.Exists(s.Dir, bank), Min
 	if known {
-		least = Relearn
+		least = MinRelearn
 	}
 	if len(ids) < least || len(ids) > Max {
 		return nil, bad("choose %d to %d texts", least, Max)

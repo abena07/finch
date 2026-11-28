@@ -11,6 +11,7 @@ import (
 
 	"github.com/abena07/finch/internal/alerts"
 	"github.com/abena07/finch/internal/dataset"
+	"github.com/abena07/finch/internal/store"
 )
 
 const maxAlert = 8 << 10
@@ -217,5 +218,18 @@ func (s *Server) changes(w http.ResponseWriter, _ *http.Request) {
 		fail(w, err)
 		return
 	}
-	reply(w, http.StatusOK, list)
+	type withDecision struct {
+		alerts.Change
+		Naturalist *store.Relearn `json:"naturalist,omitempty"`
+	}
+	out := []withDecision{}
+	for _, c := range list {
+		r, err := s.Store.LastRelearn(c.Bank, time.Now().Add(-24*time.Hour))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		out = append(out, withDecision{c, r})
+	}
+	reply(w, http.StatusOK, out)
 }

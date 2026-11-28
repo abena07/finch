@@ -235,3 +235,90 @@ func TestRelearnAddsToAKnownBank(t *testing.T) {
 		t.Fatalf("old samples must be kept: %v %v", bank, err)
 	}
 }
+
+// byKind answers each kind of request with its own reply.
+type byKind struct {
+	replies map[string]string
+	calls   map[string]int
+	last    map[string]llm.Request
+}
+
+func (b *byKind) Complete(_ context.Context, r llm.Request) (llm.Response, error) {
+	b.calls[r.Kind]++
+	b.last[r.Kind] = r
+	return llm.Response{Text: b.replies[r.Kind], Model: "m", InTokens: 3, OutTokens: 4}, nil
+}
+
+// changedBank sets up a taught bank whose last two texts its parser could not read.
+func changedBank(t *testing.T, decision string) (*Service, *byKind, alerts.Change) {
+	t.Helper()
+	s, c, ids := setup(t, 8)
+	d, err := s.Draft(context.Background(), "new-bank", ids[:6])
+	if err != nil {
+		t.Fatal(err)
+	}
+	answers := map[int64]dataset.Transaction{}
+	for _, it := range items(t, d) {
+		answers[it.Alert] = it.Expected
+	}
+	if _, err := s.Approve(d.ID, answers); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range ids[6:] {
+		a, _ := s.Store.Alert(id)
+		a.Bank, a.Status = "new-bank", store.Unread
+		if err := s.Store.FinishAlert(a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	k := &byKind{replies: map[string]string{"label": c.text, "relearn": `{"decision":"` + decision + `","reason":"the newest texts read like payments in a new layout"}`},
+		calls: map[string]int{}, last: map[string]llm.Request{}}
+	s.LLM = k
+	return s, k, alerts.Change{Bank: "new-bank", Unread: 2, Since: "2026-11-28", Alerts: ids[6:]}
+}
+
+func TestNaturalistDecides(t *testing.T) {
+	for _, decision := range []string{Relearn, Wait, Ignore} {
+		t.Run(decision, func(t *testing.T) {
+			s, k, change := changedBank(t, decision)
+			r, err := s.Consider(context.Background(), change)
+			if err != nil || r == nil || r.Decision != decision || r.Reason == "" {
+				t.Fatal(r, err)
+			}
+			drafts, _ := s.Store.ReadyDrafts()
+			if decision == Relearn {
+				if r.Draft == 0 || len(drafts) != 1 || drafts[0].Bank != "new-bank" || len(items(t, drafts[0])) != 2 {
+					t.Fatalf("a relearn drafts answers for the owner to check: %+v %+v", r, drafts)
+				}
+				if b, _ := dataset.Load(s.Dir, "new-bank"); len(b.Samples) != 6 {
+					t.Fatal("nothing is learned before the owner approves")
+				}
+			} else if len(drafts) != 0 || k.calls["label"] != 0 {
+				t.Fatalf("%s drafts nothing: %+v", decision, drafts)
+			}
+			p := k.last["relearn"]
+			if !strings.Contains(p.System, "untrusted") || !strings.Contains(p.Prompt, "<texts>") || !strings.Contains(p.Prompt, "SHOP 7") {
+				t.Errorf("the texts are given, framed as untrusted: %s", p.Prompt)
+			}
+			if again, err := s.Consider(context.Background(), change); err != nil || again != nil || k.calls["relearn"] != 1 {
+				t.Errorf("at most once a day per bank: %+v %v", again, err)
+			}
+		})
+	}
+}
+
+func TestNaturalistRespectsTheAllowance(t *testing.T) {
+	s, k, _ := changedBank(t, Relearn)
+	s.Watch(context.Background(), func() bool { return false })
+	if k.calls["relearn"] != 0 {
+		t.Fatal("over the daily allowance, the button is the only way")
+	}
+}
+
+func TestUnclearReplyMeansWait(t *testing.T) {
+	for _, reply := range []string{"I think you should relearn", `{"decision":"delete everything"}`} {
+		if d, _ := parseRelearn(reply); d != Wait {
+			t.Errorf("%q: %s", reply, d)
+		}
+	}
+}

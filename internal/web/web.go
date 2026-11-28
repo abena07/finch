@@ -129,6 +129,14 @@ type bankView struct {
 	Alerts  int       `json:"alerts"`
 	Ready   bool      `json:"ready"` // has a parser that reached its target
 	Runs    []runView `json:"runs"`
+	// Naturalist is its latest decision about a change in wording. Only the
+	// decision is public: its reason was written after reading private texts.
+	Naturalist *publicDecision `json:"naturalist,omitempty"`
+}
+
+type publicDecision struct {
+	Decision string `json:"decision"`
+	Created  int64  `json:"created"`
 }
 
 type runView struct {
@@ -213,6 +221,11 @@ func (s *Server) view() (any, error) {
 			return nil, err
 		}
 		bv.Ready = p != nil
+		if r, err := s.Store.LastRelearn(name, time.Now().Add(-7*24*time.Hour)); err != nil {
+			return nil, err
+		} else if r != nil {
+			bv.Naturalist = &publicDecision{r.Decision, r.Created}
+		}
 		for _, sample := range b.Samples {
 			if sample.Holdout {
 				bv.Holdout++

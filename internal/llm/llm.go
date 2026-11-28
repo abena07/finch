@@ -4,7 +4,7 @@ package llm
 import "context"
 
 type Request struct {
-	Kind      string // "mutate", "decide", "label", "note" or "link"
+	Kind      string // "mutate", "decide", "label", "note", "link" or "relearn"
 	System    string
 	Prompt    string
 	MaxTokens int
