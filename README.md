@@ -4,7 +4,10 @@
 
 
 
-https://github.com/user-attachments/assets/e17dd15a-34da-4063-a3bb-f8cefec8c5ce
+
+
+https://github.com/user-attachments/assets/f4d2e644-9e1b-436b-8973-e12a711c8ddb
+
 
 
 *a 94-second tour. the pixel art comes from finch's own page, two clips are the real app, every text in it is invented, and the music and sound were composed for it.*
