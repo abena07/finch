@@ -1,5 +1,7 @@
 # finch
 
+**an agent that runs on three fly.io sprites and uses the sprites anthropic connector to reach claude.**
+
 **one ancestor, a parser for every bank.** finch teaches itself to read the money texts my bank and mobile money send me. claude breeds tiny python parsers, a sealed fly.io sprite puts each one to the test, and only the fittest live on. after that, the winner reads every new text from that bank on its own, with no ai: fast, free and private. made for the fly.io hacksgiving.
 
 
@@ -40,23 +42,24 @@ flowchart LR
   nature --> page["live page"]
 ```
 
+## why it's an agent
+
+finch acts on its own, and only calls claude where judgement is needed:
+
+- **it runs evolution itself.** after every generation, claude as the naturalist decides whether to continue, branch, stop or ask for more examples, and writes up what it saw.
+- **it notices when something changes.** a bank that rewords its texts, a price that rises, a charge that comes twice or after you cancelled. it flags them and offers to re-learn a bank.
+- **it goes and looks.** when a text holds a link, it sends the scout to browse it in a throwaway sprite and decides whether it's a scam.
+
+what it deliberately doesn't do is send every text to a model. once a bank has a winning parser, reading that bank is instant and free.
+
 ## take the tour
 
 the live site is **https://finch-nature-yffy.sprites.app**, a demo copy filled with invented data. a sprite naps when it is idle, so give the first page about 10 seconds to wake it.
 
-1. **look at the islands.** every island is a bank and every bird on it is a parser. there are 7. `gh-bank` and `uk-bank` each have a green bird with a crown and read `100% 100%`, which is the practice score and then the hidden score. the rest still hold an egg and say "not evolved yet".
-2. **pick `gh-bank`.** this ghanaian bank learned from real texts whose names and numbers were swapped out. the party panel lists its two survivors, the quest log walks through every step of the proof, and the field notebook holds the naturalist's account of the run. its code stays hidden because its texts are private.
-3. **pick `uk-bank`, then one of its birds.** its texts are invented, so here you can read the python claude wrote and what changed from the parent.
-4. **switch to the table view** with the link under the title. it is the same story told in tables.
-5. **go to the inbox** (`/inbox`) and type in the demo token from the hacksgiving submission form. everything here is invented, so paste whatever you like. the "try it" box at the top has six buttons that set things up for you:
-   - **a normal bank text** puts one in the box. press "read it" and within seconds finch has read it without ai, and the balance under accounts carries on from the one before.
-   - **the bank changes its wording** sends 2 texts written a new way, and a "bank changed?" warning shows up with a re-learn button.
-   - **a scam text** sends an invented "your wallet is on hold" text with a link to a test scam page. a few seconds later, under links in texts, the scout's screenshot of the page appears with the verdict "scam": it asks for a pin.
-   - **a text with a normal link** shows what "looks fine" means.
-   - **a charge after you cancelled** marks a subscription as cancelled and then bills it again, and subscriptions raises a warning.
-   - **6 texts from a bank finch has never seen** lines them up under "teach a new bank". tick them, give the bank a name and send them to claude. look over its answers, then save and evolve, and a new island appears and evolves over the next few minutes.
-
-   subscriptions is already holding a price rise, a double charge and a payment that never came, spread over two accounts. under it, the monthly report adds up any month, and "ask the naturalist for a note" has claude write about it from the sums alone. claude has a daily limit here, and reading a text never touches it.
+1. **the islands.** every island is a bank and every bird a parser. `gh-bank` and `uk-bank` read `100% 100%`: practice texts, then hidden texts. click an island for its party, quest log and the naturalist's field notebook, and a `uk-bank` bird to read the python claude wrote.
+2. **the table view**, linked under the title, tells the same story in tables.
+3. **the inbox** (`/inbox`). enter the demo token from the hacksgiving submission form. a "try it" box has six buttons, each saying what to expect: a normal bank text, a bank that rewords its texts, a charge after you cancelled, a scam text, a text with a normal link, and six texts from a bank finch has never seen.
+4. **already waiting** in the inbox: a price rise, a double charge and a late payment under subscriptions, and a monthly report with a note from the naturalist. claude has a daily limit there, and reading a text never uses it.
 
 ## what the evolution found
 
