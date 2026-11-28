@@ -3,6 +3,7 @@ package notify
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"strings"
@@ -35,20 +36,78 @@ type Watcher struct {
 	Send    *Sender     // nil records notifications without sending them
 	Allowed func() bool // whether today's claude allowance has room
 	Now     func() time.Time
+	// With both set, notifications carry buttons: that's fine, i cancelled this
+	// and open the inbox. BaseURL is finch's public address.
+	BaseURL string
+	Signer  *Signer
+}
+
+func (w *Watcher) now() time.Time {
+	if w.Now != nil {
+		return w.Now()
+	}
+	return time.Now()
+}
+
+// deliver records a notification, then sends it with its buttons. It records
+// first so each change is told once and buttons can name it.
+func (w *Watcher) deliver(ctx context.Context, n *store.Notification, buttons func(id int64) []Button) {
+	fresh, err := w.Store.AddNotification(n)
+	if err != nil || !fresh {
+		if err != nil {
+			log.Print("notify: ", err)
+		}
+		return
+	}
+	if w.Send == nil {
+		err = errNoAddress
+	} else {
+		var bs []Button
+		if buttons != nil && w.BaseURL != "" && w.Signer != nil {
+			bs = buttons(n.ID)
+		}
+		err = w.Send.Send(ctx, n.Title, n.Body, bs...)
+	}
+	msg := ""
+	if err != nil {
+		msg = err.Error()
+	}
+	if err := w.Store.MarkSent(n.ID, err == nil, msg); err != nil {
+		log.Print("notify: ", err)
+	}
+}
+
+var errNoAddress = errors.New("no notification address is set, so this was not sent")
+
+func (w *Watcher) button(label string, t Ticket) Button {
+	t.X = w.now().Add(TicketLife).Unix()
+	return Button{Label: label, URL: w.BaseURL + "/act/" + w.Signer.Make(t)}
+}
+
+func (w *Watcher) inbox(label, at string) Button {
+	return Button{Label: label, URL: w.BaseURL + "/inbox" + at, View: true}
+}
+
+// Relearn tells the owner the naturalist wants to re-learn a bank. It uses
+// fixed words: the naturalist's reason was written after reading private texts.
+func (w *Watcher) Relearn(ctx context.Context, r *store.Relearn) {
+	if r == nil || r.Draft == 0 {
+		return
+	}
+	n := &store.Notification{Key: fmt.Sprintf("relearn|%s|%d", r.Bank, r.ID),
+		Title: "finch · the naturalist wants to re-learn " + r.Bank,
+		Body:  fmt.Sprintf("it drafted %d answers for you to check. nothing is learned until you approve.", len(r.Alerts))}
+	w.deliver(ctx, n, func(id int64) []Button { return []Button{w.inbox("check answers", "#teach")} })
 }
 
 // Check looks for changes not yet told about and tells them.
 func (w *Watcher) Check(ctx context.Context) {
-	now := time.Now
-	if w.Now != nil {
-		now = w.Now
-	}
 	subs, err := w.Alerts.Subscriptions()
 	if err != nil {
 		log.Print("notify: ", err)
 		return
 	}
-	since := now().Add(-Fresh).UTC().Format(time.DateOnly)
+	since := w.now().Add(-Fresh).UTC().Format(time.DateOnly)
 	for _, sub := range subs {
 		for _, e := range sub.Events {
 			if e.Date < since || what[e.Kind] == "" {
@@ -75,16 +134,14 @@ func (w *Watcher) Check(ctx context.Context) {
 					n.In, n.Out = res.InTokens, res.OutTokens
 				}
 			}
-			if w.Send == nil {
-				n.Error = "no notification address is set, so this was not sent"
-			} else if err := w.Send.Send(ctx, n.Title, n.Body); err != nil {
-				n.Error = err.Error()
-			} else {
-				n.Sent = true
-			}
-			if err := w.Store.AddNotification(n); err != nil {
-				log.Print("notify: ", err)
-			}
+			sub, kind := sub, e.Kind
+			w.deliver(ctx, n, func(id int64) []Button {
+				bs := []Button{w.button("that's fine", Ticket{N: id, A: Fine})}
+				if kind != alerts.AfterCancel && sub.Cancelled == "" {
+					bs = append(bs, w.button("i cancelled this", Ticket{N: id, A: Cancel, K: sub.Key}))
+				}
+				return append(bs, w.inbox("open inbox", "#subs"))
+			})
 		}
 	}
 }

@@ -157,3 +157,67 @@ func TestWatcher(t *testing.T) {
 		t.Fatalf("no claude over the allowance, and nothing sent without an address: %+v %d", list[0], len(n.prompts))
 	}
 }
+
+func TestTickets(t *testing.T) {
+	s, now := NewSigner("made-up"), time.Unix(1_800_000_000, 0)
+	tok := s.Make(Ticket{N: 7, A: Cancel, K: "b|GHS|gym", X: now.Add(time.Hour).Unix()})
+	if got, err := s.Read(tok, now); err != nil || got.N != 7 || got.K != "b|GHS|gym" {
+		t.Fatal(got, err)
+	}
+	if _, err := s.Read(tok, now.Add(2*time.Hour)); err == nil {
+		t.Error("an expired button must not work")
+	}
+	if _, err := NewSigner("other").Read(tok, now); err == nil {
+		t.Error("a button from another finch must not work")
+	}
+	body, sig, _ := strings.Cut(tok, ".")
+	if _, err := s.Read(body[:len(body)-2]+"xx."+sig, now); err == nil {
+		t.Error("a changed button must not work")
+	}
+	if _, err := s.Read(s.Make(Ticket{N: 1, A: Cancel, X: now.Add(time.Hour).Unix()}), now); err == nil {
+		t.Error("cancel needs a subscription")
+	}
+	if _, err := s.Read(s.Make(Ticket{N: 1, A: "delete", X: now.Add(time.Hour).Unix()}), now); err == nil {
+		t.Error("only known actions")
+	}
+}
+
+func TestButtonsOnNtfy(t *testing.T) {
+	var header string
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { header = r.Header.Get("Actions") }))
+	t.Cleanup(srv.Close)
+	client := srv.Client()
+	client.Transport = rewriteTLS{srv, client.Transport}
+	err := (&Sender{URL: "https://ntfy.sh/x", Client: client}).Send(context.Background(), "t", "b",
+		Button{Label: "that's fine", URL: "https://finch.example/act/abc"}, Button{Label: "open inbox", URL: "https://finch.example/inbox", View: true})
+	if err != nil || header != "http, that's fine, https://finch.example/act/abc, method=POST, clear=true; view, open inbox, https://finch.example/inbox" {
+		t.Fatalf("%q %v", header, err)
+	}
+	if got := links([]Button{{Label: "that's fine", URL: "https://f.example/act/abc"}}); got != "\nthat's fine: https://f.example/act/abc" {
+		t.Errorf("%q", got)
+	}
+}
+
+func TestRelearnNotice(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "f.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	var got []got
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		got = append(got, struct{ path, title, ctype, body string }{r.Header.Get("Actions"), r.Header.Get("Title"), "", string(b)})
+	}))
+	t.Cleanup(srv.Close)
+	client := srv.Client()
+	client.Transport = rewriteTLS{srv, client.Transport}
+	w := &Watcher{Store: st, Send: &Sender{URL: "https://ntfy.sh/x", Client: client}, BaseURL: "https://finch.example", Signer: NewSigner("s")}
+	r := &store.Relearn{ID: 3, Bank: "gh-bank", Decision: "relearn", Reason: "PRIVATE words about CORNER SHOP", Alerts: []int64{1, 2}, Draft: 9}
+	w.Relearn(context.Background(), r)
+	w.Relearn(context.Background(), r)
+	if len(got) != 1 || got[0].title != "finch · the naturalist wants to re-learn gh-bank" || strings.Contains(got[0].body, "PRIVATE") ||
+		!strings.Contains(got[0].body, "2 answers") || got[0].path != "view, check answers, https://finch.example/inbox#teach" {
+		t.Fatalf("fixed words, told once, with a check answers button: %+v", got)
+	}
+}

@@ -112,6 +112,9 @@ func (s *Service) Consider(ctx context.Context, c alerts.Change) (*store.Relearn
 		if err := s.Store.SetRelearnDraft(r.ID, d.ID); err != nil {
 			return r, err
 		}
+		if s.OnRelearn != nil {
+			s.OnRelearn(ctx, r)
+		}
 	}
 	return r, nil
 }

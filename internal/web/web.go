@@ -17,6 +17,7 @@ import (
 	"github.com/abena07/finch/internal/dataset"
 	"github.com/abena07/finch/internal/evolve"
 	"github.com/abena07/finch/internal/llm"
+	"github.com/abena07/finch/internal/notify"
 	"github.com/abena07/finch/internal/store"
 	"github.com/abena07/finch/internal/teach"
 )
@@ -45,6 +46,7 @@ type Server struct {
 	// caps how many claude tokens drafts and evolution may start using a day.
 	Demo        bool
 	DailyTokens int
+	Actions     *notify.Signer // checks the buttons on notifications
 
 	// Idle closes a live stream after this long without events, so that an open
 	// tab cannot keep the Sprite awake. Default 5 minutes.
@@ -80,6 +82,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /subscriptions", s.private(s.subscriptions))
 	mux.HandleFunc("GET /changes", s.private(s.changes))
 	mux.HandleFunc("GET /report", s.private(s.report))
+	mux.HandleFunc("GET /act/{ticket}", s.actPage) // signed, so no token is needed
+	mux.HandleFunc("POST /act/{ticket}", s.actPage)
 	mux.HandleFunc("GET /links", s.private(s.listLinks))
 	mux.HandleFunc("GET /notifications", s.private(s.listNotifications))
 	mux.HandleFunc("GET /links/{id}/shot", s.private(s.linkShot))
