@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{if(localStorage.getItem("finch-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+
+<title>finch inbox</title>
+<style>
+/* the same as the table view: island colours, serif headings on a highlight */
+:root { --paper:#14141f; --ink:#f4f0e6; --dim:#a9a6b5; --line:#f4f0e6; --soft:#22222e; --sky:#2b4c7e; --gold:#8a6d1c; --mint:#2f6b3f; --rose:#7a3226; --good:#7ee08f; --bad:#ff8a7a }
+/* dark by default; the switch at the top turns on light */
+:root[data-theme="light"] { --paper:#ffffff; --ink:#14141f; --dim:#5c5a66; --line:#14141f; --soft:#f4f0e6; --sky:#9ec9e6; --gold:#f7c548; --mint:#8fdc9f; --rose:#f3a497; --good:#2f9e4f; --bad:#c43c2b }
+
+* { box-sizing:border-box } [hidden] { display:none !important }
+html, body { margin:0; background:var(--paper); color:var(--ink) }
+body { font:300 16px/1.6 Georgia,serif }
+.bar { display:flex; justify-content:center; gap:1.6rem; padding:1.4rem 1rem 0 } .bar a { text-decoration:none; font-size:.95rem } .bar a:hover { text-decoration:underline }
+main { max-width:640px; margin:0 auto; padding:24px 16px 64px }
+h1, h2 { font-family:"Instrument Serif",Georgia,serif; font-weight:400; letter-spacing:-.01em; line-height:1.1 }
+h1 { font-size:clamp(2.2rem,6vw,3rem); margin:0 } h2 { font-size:1.7rem; margin:2.2rem 0 .8rem }
+.mark { background:none; padding:0 }
+a { color:var(--ink) } .dim { color:var(--dim) } .bad { color:var(--bad) }
+label { display:block; margin:12px 0 4px; font-weight:600 }
+input, select, textarea, button { font:inherit; color:inherit; background:var(--paper); border:2px solid var(--line); border-radius:0; padding:10px 12px; width:100% }
+textarea { min-height:120px; resize:vertical }
+button { background:var(--ink); color:var(--paper); margin-top:14px; cursor:pointer; box-shadow:3px 3px 0 var(--gold) } button:disabled { opacity:.5 }
+button.plain { width:auto; background:var(--soft); color:var(--ink); padding:4px 10px; box-shadow:2px 2px 0 var(--ink) }
+:focus-visible { outline:2px solid var(--gold); outline-offset:2px }
+section { border-top:1px solid var(--line); padding:12px 0 14px; overflow-wrap:anywhere }
+#out { border:2px solid var(--line); padding:12px 14px; margin-top:14px; box-shadow:4px 4px 0 var(--sky) }
+dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 } dt { color:var(--dim) } dd { margin:0 }
+.tick { width:auto; margin-right:6px } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0 12px } .grid label { color:var(--dim); font-size:14px; font-weight:300 }
+.tools { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px } .tools select { width:auto; padding:4px 8px } .tools button { margin:0 }
+
+/* each heading sits in a dashed box, like the island view */
+h1, h2 { display:inline-block; border:3px dashed var(--ink); padding:.2em .45em .25em }
+.theme { font:inherit; font-size:.9em; width:auto; margin:0; padding:2px 10px; cursor:pointer; background:transparent; color:inherit; border:2px solid currentColor; border-radius:0; box-shadow:none }
+.shot { display:block; max-width:220px; margin-top:8px; border:2px solid currentColor }
+.link { margin-bottom:18px } .good { color:#4fd16b } .warn { color:#f2b134 }
+</style>
+</head>
+<body>
+<nav class="bar"><a href="/">island view</a><a href="/table">table view</a><button type="button" id="theme" class="theme" onclick="(function(b){var r=document.documentElement,l=r.dataset.theme!=='light';l?r.dataset.theme='light':delete r.dataset.theme;try{localStorage.setItem('finch-theme',l?'light':'dark')}catch(e){}b.textContent=l?'dark':'light'})(this)">light</button></nav>
+<main>
+<h1><span class="mark">inbox</span></h1>
+<p class="dim">paste a bank text and see what finch reads.</p>
+<form id="login"><label for="token">your token</label><input id="token" type="password" autocomplete="off" required><button>open</button><p id="loginmsg" role="alert" class="bad"></p></form>
+<div id="app" hidden>
+<section id="try" hidden></section>
+<form id="send">
+<label for="text">text</label><textarea id="text" maxlength="4000" required placeholder="You spent £12.40 at Sample Coffee on 02 Oct 2026 with card ending 4827. Balance: £1,204.11"></textarea>
+<label for="bank">bank <span id="guess" class="dim"></span></label><select id="bank"></select>
+<button>read it</button>
+</form>
+<section id="out" role="status" hidden></section>
+<div id="changes" hidden></div>
+<h2><span class="mark rose">links in texts</span></h2><div id="links"></div>
+<h2><span class="mark gold">subscriptions</span></h2><div id="subs"></div>
+<h2><span class="mark">monthly report</span></h2><div id="report"></div>
+<h2><span class="mark mint">teach a new bank</span></h2><div id="teach"></div>
+<h2><span class="mark rose">accounts</span></h2><div id="accounts"></div>
+<h2><span class="mark">recent</span></h2><div id="recent"></div>
+<p><button class="plain" id="forget" type="button">forget my token</button></p>
+</div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids) { const e = document.createElement(tag); Object.assign(e, props || {}); e.append(...kids.filter(x => x != null)); return e; }
+const store = { get() { try { return sessionStorage.getItem("finch") || ""; } catch { return ""; } }, set(v) { try { v ? sessionStorage.setItem("finch", v) : sessionStorage.removeItem("finch"); } catch {} } };
+let token = store.get(), banks = [], picked = false, guessing;
+const options = () => banks.map(b => el("option", { value: b.name }, b.name + (b.ready ? "" : " (no parser yet)")));
+async function call(method, path, data) {
+  const r = await fetch(path, { method, headers: { "X-Finch-Token": token }, body: data && JSON.stringify(data) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d.error || "error " + r.status); e.status = r.status; throw e; }
+  return d;
+}
+const says = { pending: "waiting to be read", parsed: "read", not_transaction: "not a transaction", unknown: "no parser for this bank yet. it will be read once one evolves", unread: "the parser could not read this" };
+const money = (n, c) => n == null ? "unknown" : n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + c;
+function facts(a) {
+  const t = a.parsed, rows = [["status", says[a.status] || a.status]];
+  if (a.bank) rows.push(["bank", a.bank]);
+  if (t) rows.push(["amount", (t.direction === "credit" ? "+" : "-") + money(t.amount, t.currency)], ["name", t.counterparty || "not stated"], ["date", t.date + (a.assumed_date ? " (assumed, not in the text)" : "")],
+    ["balance after", t.balance_after == null ? "not stated" : money(t.balance_after, t.currency)], ["account", t.account || "not stated"]);
+  if (a.possible_repeat_of) rows.push(["note", "same text as alert " + a.possible_repeat_of + ", so it may be a repeat"]);
+  return el("dl", {}, ...rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
+}
+async function refresh() {
+  const [acc, list] = await Promise.all([call("GET", "/accounts"), call("GET", "/alerts")]);
+  $("accounts").replaceChildren(...(acc.length ? acc.map(a => el("section", {}, el("strong", {}, a.bank + (a.account ? " · " + a.account : "")), el("div", {}, money(a.balance, a.currency) + (a.as_of ? ", as of " + a.as_of : "")), ...(a.warnings || []).map(w => el("div", { className: "bad" }, w)))) : [el("p", { className: "dim" }, "none yet")]));
+  const subs = await call("GET", "/subscriptions");
+  $("subs").replaceChildren(...(subs.length ? subs.map(s => {
+    const b = el("button", { type: "button", className: "plain" }, s.cancelled ? "i didn't cancel it" : "i cancelled this");
+    b.onclick = () => act(() => call("PUT", "/subscriptions", { key: s.key, cancelled: !s.cancelled }));
+    return el("section", {}, el("strong", {}, s.name), el("div", {}, `about ${money(s.usual, s.currency)} every ${s.every_days} days · ${s.charges} charges · ` + (s.cancelled ? `cancelled ${s.cancelled}` : `next around ${s.next_due}`)),
+      ...(s.notes || []).map(n => el("div", { className: "bad" }, n)), el("div", { className: "tools" }, b));
+  }) : [el("p", { className: "dim" }, "none found yet. finch needs 3 charges about a month apart.")]));
+  const changes = await call("GET", "/changes");
+  $("changes").hidden = !changes.length;
+  $("changes").replaceChildren(...(changes.length ? [el("h2", {}, el("span", { className: "mark" }, "bank changed?"))] : []), ...changes.map(c => {
+    const go = el("button", { type: "button" }, "re-learn " + c.bank), msg = el("p", { className: "bad" });
+    go.disabled = c.alerts.length < 2;
+    go.onclick = async () => { go.disabled = true; msg.textContent = ""; try { await call("POST", "/drafts", { bank: c.bank, alerts: c.alerts.slice(-30) }); $("teach").dataset.key = ""; await refresh(); $("teach").scrollIntoView(); } catch (err) { msg.textContent = err.message; go.disabled = false; } };
+    const n = c.naturalist, says = n && ({ relearn: `the naturalist wants to re-learn ${c.bank}. check ${n.alerts.length === 1 ? "this answer" : "these " + n.alerts.length + " answers"} under "teach a new bank" to finish. nothing is learned until you approve.`,
+      wait: "the naturalist will wait for more texts before re-learning.", ignore: "the naturalist thinks these aren't payments, so the parser stays as it is." })[n.decision];
+    return el("section", {}, el("p", { className: "bad" }, `${c.bank} may have changed how it writes. finch read its texts before, but could not read the last ${c.unread}, since ${c.since}.`),
+      says ? el("p", {}, el("strong", {}, says), n.reason ? el("span", { className: "dim" }, " " + n.reason) : null) : null,
+      el("p", { className: "dim" }, c.alerts.length < 2 ? "their texts were deleted after 30 days. paste 2 new ones to re-learn." : `re-learning sends these ${c.alerts.length} texts to claude to draft answers. you check them, then finch evolves again, keeping the old texts so it still reads both.`), go, msg);
+  }));
+  await report();
+  await showLinks();
+  await teach(list);
+  $("recent").replaceChildren(...(list.length ? list.slice(-10).reverse().map(a => el("section", {}, el("p", { className: "dim" }, a.text || "original text deleted"), facts(a), tools(a))) : [el("p", { className: "dim" }, "none yet")]));
+}
+// showLinks lists links found in texts and what the scout saw when it opened them.
+const shots = {};
+async function showLinks() {
+  const list = await call("GET", "/links");
+  const label = { scam: "scam", careful: "be careful", fine: "looks fine" }, colour = { scam: "bad", careful: "warn", fine: "good" };
+  if (!list.length) return $("links").replaceChildren(el("p", { className: "dim" }, "none yet. when a text has a link, finch opens it in a throwaway browser on its own sprite, never on your phone, and says what it does."));
+  $("links").replaceChildren(...list.map(l => {
+    const img = el("img", { alt: "what the page looked like", className: "shot" });
+    if (l.screenshot) (async () => {
+      if (!shots[l.id]) { const r = await fetch(`/links/${l.id}/shot`, { headers: { "X-Finch-Token": token } }); if (r.ok) shots[l.id] = URL.createObjectURL(await r.blob()); }
+      if (shots[l.id]) img.src = shots[l.id];
+    })();
+    return el("section", { className: "link" },
+      el("div", {}, el("strong", { className: colour[l.verdict] || "" }, l.status === "pending" ? "checking…" : label[l.verdict] || l.verdict), " ", el("code", {}, l.url)),
+      l.final_url && l.final_url.replace(/\/$/, "") !== l.url.replace(/\/$/, "") ? el("div", { className: "dim" }, "ends up at " + l.final_url) : null,
+      ...(l.reasons || []).map(r => el("div", {}, r)),
+      l.note ? el("p", {}, el("em", {}, l.note)) : null,
+      l.screenshot ? img : null);
+  }));
+  if (list.some(l => l.status === "pending")) setTimeout(() => showLinks().catch(() => {}), 3000);
+}
+// report shows a month's sums, worked out by code, and the naturalist's note.
+let reportMonth = "";
+async function report() {
+  const data = await call("GET", "/report" + (reportMonth ? "?month=" + reportMonth : ""));
+  if (!data.month) return $("report").replaceChildren(el("p", { className: "dim" }, "nothing to report yet."));
+  reportMonth = data.month;
+  const pick = el("select", { ariaLabel: "month" }, ...data.months.map(m => el("option", { value: m, selected: m === data.month }, m)));
+  pick.onchange = () => { reportMonth = pick.value; report(); };
+  const sign = x => (x >= 0 ? "+" : "-") + Math.abs(x).toFixed(2);
+  $("report").replaceChildren(el("p", {}, pick), ...data.reports.map(r => {
+    const change = r.change == null ? "nothing to compare with last month." : `${Math.abs(r.change)}% ${r.change >= 0 ? "more" : "less"} went out than in ${r.prev_month}.`;
+    const note = r.note ? el("p", {}, el("strong", {}, "the naturalist: "), el("em", {}, r.note.note)) : null;
+    const ask = r.note ? null : el("button", { type: "button", className: "plain" }, "ask the naturalist for a note");
+    const msg = el("p", { className: "bad" });
+    if (ask) ask.onclick = async () => { ask.disabled = true; ask.textContent = "writing"; msg.textContent = "";
+      try { await call("POST", "/report/note", { month: r.month, currency: r.currency }); await report(); } catch (err) { msg.textContent = err.message; ask.disabled = false; ask.textContent = "ask the naturalist for a note"; } };
+    return el("section", {},
+      el("strong", {}, `${r.currency} · ${r.accounts.join(", ")}`),
+      el("div", {}, `in ${sign(r.in)} · out ${sign(-r.out)} · left ${sign(r.in - r.out)} ${r.currency}`),
+      el("div", { className: "dim" }, change),
+      r.top.length ? el("div", {}, "where it went: " + r.top.map(t => `${t.name} ${t.amount.toFixed(2)}` + (t.count > 1 ? ` (${t.count})` : "")).join(", ")) : null,
+      r.biggest ? el("div", {}, `biggest payment: ${r.biggest.name} ${r.biggest.amount.toFixed(2)} on ${r.biggest.date}`) : null,
+      r.subscriptions_usual_monthly_cost ? el("div", {}, `subscriptions usually cost about ${r.subscriptions_usual_monthly_cost.toFixed(2)} ${r.currency} a month`) : null,
+      ...(r.notes || []).map(n => el("div", { className: "bad" }, n)),
+      note, ask, ask ? el("p", { className: "dim" }, "the sums are worked out by finch. the note sends only these sums to claude, never your texts.") : null, msg);
+  }));
+}
+function tools(a) {
+  const move = el("select", { ariaLabel: "move alert " + a.id + " to another bank" }, el("option", { value: "" }, "move to another bank"), ...options());
+  move.onchange = () => move.value && act(() => call("PUT", "/alerts/" + a.id, { bank: move.value }));
+  const del = el("button", { type: "button", className: "plain", ariaLabel: "delete alert " + a.id }, "delete");
+  del.onclick = () => { if (del.textContent === "delete") { del.textContent = "delete for good?"; return; } act(() => call("DELETE", "/alerts/" + a.id)); };
+  return el("div", { className: "tools" }, a.text ? move : null, del);
+}
+const FIELDS = [["amount", "number"], ["currency", "text"], ["direction", "text"], ["counterparty", "text"], ["date", "text"], ["balance_after", "number"], ["account", "text"]];
+async function teach(list) {
+  const drafts = await call("GET", "/drafts");
+  const key = drafts.map(d => d.id).join();
+  if (drafts.length && $("teach").dataset.key === key) return; // keep edits in progress
+  $("teach").dataset.key = key;
+  if (drafts.length) return $("teach").replaceChildren(...drafts.map(review));
+  const waiting = list.filter(a => a.status === "unknown" && a.text && !a.bank);
+  if (waiting.length < 6) return $("teach").replaceChildren(el("p", { className: "dim" }, `needs at least 6 different texts from the same new bank. ${waiting.length} waiting. paste them with the bank set to "another bank".`));
+  const boxes = waiting.map(a => [el("input", { type: "checkbox", value: a.id, id: "w" + a.id }), a]);
+  const count = el("strong", {}), all = el("button", { type: "button", className: "plain" });
+  const tally = () => { const n = boxes.filter(([b]) => b.checked).length; count.textContent = `${n} of ${boxes.length} ticked`; all.textContent = n === boxes.length ? "untick all" : "tick all"; };
+  all.onclick = () => { const on = all.textContent === "tick all"; boxes.forEach(([b]) => b.checked = on); tally(); };
+  boxes.forEach(([b]) => b.onchange = tally); tally();
+  const name = el("input", { placeholder: "name, such as my-bank", ariaLabel: "bank name", maxLength: 40 }), msg = el("p", { className: "bad" });
+  const go = el("button", { type: "button" }, "send these texts to claude to draft answers");
+  go.onclick = async () => {
+    go.disabled = true; msg.textContent = "";
+    try { await call("POST", "/drafts", { bank: name.value.trim(), alerts: boxes.filter(([b]) => b.checked).map(([b]) => +b.value) }); await refresh(); }
+    catch (err) { msg.textContent = err.message; go.disabled = false; }
+  };
+  $("teach").replaceChildren(el("section", {}, el("p", {}, "tick texts from one bank: at least 6, at most 30. every third one is hidden for the surprise test."), el("p", {}, count, " ", all), ...boxes.map(([b, a]) => { const l = el("label", {}, b, " " + a.text); b.className = "tick"; return l; }), name, go, msg));
+}
+function review(d) {
+  const msg = el("p", { className: "bad" }), rows = d.samples.map((s, i) => {
+    const tx = el("input", { type: "checkbox", className: "tick", checked: s.expected.is_transaction }), inputs = {};
+    const grid = el("div", { className: "grid" }, ...FIELDS.map(([f, t]) => {
+      inputs[f] = el("input", { value: String(s.expected[f] ?? "").replace(/\s+/g, " ").trim(), // inputs drop line breaks
+        inputMode: t === "number" ? "decimal" : "text" });
+      const l = el("label", {}, f.replace("_", " "), inputs[f]);
+      if ((s.check || []).includes(f)) l.append(el("span", { className: "bad" }, "not in the text, please check"));
+      return l;
+    }));
+    const show = () => grid.hidden = !tx.checked; tx.onchange = show; show();
+    return { id: s.alert, tx, inputs, node: el("section", {}, el("p", { className: "dim" }, s.text), el("label", {}, tx, " this is a transaction"), grid, i % 3 === 2 ? el("p", { className: "dim" }, "hidden: claude will not see this one while evolving") : null) };
+  });
+  const ok = el("button", { type: "button" }, "answers are right, save and evolve"), no = el("button", { type: "button", className: "plain" }, "discard");
+  ok.onclick = async () => {
+    ok.disabled = true; msg.textContent = "";
+    const answers = {};
+    for (const r of rows) {
+      const e = { is_transaction: r.tx.checked };
+      for (const [f, t] of FIELDS) { const v = r.inputs[f].value.trim(); e[f] = !r.tx.checked || v === "" ? null : t === "number" ? Number(v.replace(/,/g, "")) : v; }
+      answers[r.id] = e;
+    }
+    try {
+      const { bank } = await call("POST", `/drafts/${d.id}/approve`, { answers });
+      try { await call("POST", "/evolve/" + bank); } catch (err) { $("out").hidden = false; $("out").replaceChildren("saved. evolving did not start: " + err.message); }
+      await open();
+    } catch (err) { msg.textContent = err.message; ok.disabled = false; }
+  };
+  no.onclick = () => act(() => call("DELETE", "/drafts/" + d.id));
+  return el("div", {}, el("p", {}, `check the answers for ${d.bank}. claude can be wrong.`), ...rows.map(r => r.node), msg, ok, no);
+}
+async function act(f) {
+  try { await f(); for (let i = 0; i < 120; i++) { await refresh(); if (!(await call("GET", "/alerts?status=pending")).length) break; await new Promise(r => setTimeout(r, 1500)); } }
+  catch (err) { $("out").hidden = false; $("out").replaceChildren(el("span", { className: "bad" }, err.message)); }
+}
+$("bank").onchange = () => { picked = true; $("guess").textContent = ""; };
+$("text").oninput = () => { clearTimeout(guessing); if (!picked) guessing = setTimeout(guess, 300); };
+async function guess() {
+  const text = $("text").value;
+  if (!text.trim() || picked) return;
+  try {
+    const { bank } = await call("POST", "/suggest", { text });
+    if (picked || text !== $("text").value) return;
+    $("bank").value = bank; $("guess").textContent = bank ? "guessed from the text" : "not recognised";
+  } catch {}
+}
+async function open() {
+  const [state] = await Promise.all([call("GET", "/api/state"), call("GET", "/accounts")]);
+  banks = [...state.banks].sort((a, b) => b.ready - a.ready || a.name.localeCompare(b.name));
+  $("bank").replaceChildren(...options(), el("option", { value: "" }, "another bank"));
+  $("login").hidden = true; $("app").hidden = false;
+  if (state.demo) tryIt();
+  await refresh();
+}
+// tryIt shows example texts on a demo copy, so a visitor knows what to paste.
+// The texts are made up; numbers change on each click so repeats are not merged.
+function tryIt() {
+  const n = () => Math.floor(Math.random() * 90 + 10), ref = () => Math.floor(Math.random() * 90000 + 10000);
+  const send = async (sender, texts) => { for (const text of texts) await call("POST", "/alerts", { sender, text }); };
+  const examples = [
+    ["a normal bank text", "it fills the box. press \"read it\" and finch reads it at once, with no ai. the balance updates under accounts.", async () => {
+      // the new balance follows on from the last one, so the balance check stays quiet
+      const acc = (await call("GET", "/accounts")).find(a => a.bank === "gh-bank" && a.account === "1234" && a.balance != null), spend = n(), left = (acc ? acc.balance : 900) - spend;
+      $("text").value = `Acct: xxxx1234\nDate: ${new Date().toISOString().slice(0, 10)}\nDesc: CORNER SHOP\nAmt: GHS${spend}.00 DR\nAvail.Bal: GHS${left.toFixed(2)}`;
+      $("bank").value = "gh-bank"; picked = true; $("guess").textContent = ""; $("text").focus(); }],
+    ["the bank changes its wording", "sends 2 texts in a new style. a \"bank changed?\" warning appears, with a re-learn button.", () => act(async () => {
+      await call("PUT", "/senders", { sender: "pasted gh-bank", bank: "gh-bank" });
+      await send("pasted gh-bank", [1, 2].map(() => `GHS ${n()}.00 has left your a/c ...1234 for CORNER SHOP. Bal GHS 7${n()}.00`)); $("changes").scrollIntoView({ behavior: "smooth" }); })],
+    ["a charge after you cancelled", "marks SAMPLE MUSIC as cancelled, then it charges again. a warning appears under subscriptions. press \"i didn't cancel it\" to undo.", () => act(async () => {
+      const sub = (await call("GET", "/subscriptions")).find(x => x.name === "SAMPLE MUSIC");
+      if (sub && !sub.cancelled) await call("PUT", "/subscriptions", { key: sub.key, cancelled: true });
+      // it charges again on its usual day, so it still looks monthly
+      const today = new Date().toISOString().slice(0, 10), when = sub && sub.next_due > today ? sub.next_due : today;
+      const acc = (await call("GET", "/accounts")).find(a => a.bank === "gh-bank" && a.account === "1234" && a.balance != null), left = (acc ? acc.balance : 900) - 49;
+      await call("POST", "/alerts", { sender: "GH Bank", text: `Acct: xxxx1234\nDate: ${when}\nDesc: SAMPLE MUSIC\nAmt: GHS49.00 DR\nAvail.Bal: GHS${left.toFixed(2)}` });
+      $("subs").scrollIntoView({ behavior: "smooth" }); })],
+    ["a scam text", "a made-up \"your wallet is on hold\" text with a link to a test scam page. finch opens the link on its own sprite and, a few seconds later, says what it found under links in texts.", () => act(async () => {
+      await call("POST", "/alerts", { sender: "pasted", text: `sample wallet: your account is on hold. confirm your pin within 24 hours or lose your balance: ${location.origin}/test/scam?ref=${ref()}` });
+      $("links").scrollIntoView({ behavior: "smooth" }); })],
+    ["a text with a normal link", "a made-up text with a link to an ordinary page, so you can see what \"looks fine\" means.", () => act(async () => {
+      await call("POST", "/alerts", { sender: "pasted", text: `your statement for ${new Date().toISOString().slice(0, 7)} is ready. read more at https://example.com` });
+      $("links").scrollIntoView({ behavior: "smooth" }); })],
+    ["6 texts from a bank finch has never seen", "they wait under \"teach a new bank\". tick them, name the bank, and claude drafts the answers for you to check. then finch evolves a parser for it, which takes a few minutes.", () => act(async () => {
+      const r = ref();
+      await send("pasted", [`Wallet: You have received ${n()}.00 GHS from KOFI. New balance: 2${n()}.40 GHS. Ref: ${r}`,
+        `Wallet: Payment of ${n()}.00 GHS to BUS FARE was successful. New balance: 2${n()}.40 GHS. Ref: ${r + 1}`,
+        `Wallet: Payment of ${n()}.50 GHS to CORNER SHOP was successful. New balance: 2${n()}.90 GHS. Ref: ${r + 2}`,
+        `Wallet: You have received ${n()}0.00 GHS from WORK. New balance: 5${n()}.90 GHS. Ref: ${r + 3}`,
+        `Wallet: Payment of ${n()}.00 GHS to MUM was successful. New balance: 4${n()}.90 GHS. Ref: ${r + 4}`,
+        `Wallet: Your one-time code is ${ref()}. Do not share it.`]); $("teach").scrollIntoView({ behavior: "smooth" }); })],
+  ];
+  $("try").replaceChildren(el("h2", {}, el("span", { className: "mark" }, "try it")),
+    el("p", {}, "this is a demo with made-up data. paste anything, nothing here is real."),
+    ...examples.map(([label, hint, go]) => { const b = el("button", { type: "button", className: "plain" }, label); b.onclick = go; return el("div", { className: "tools" }, b, el("p", { className: "dim" }, hint)); }));
+  $("try").hidden = false;
+}
+$("login").onsubmit = async e => {
+  e.preventDefault(); token = $("token").value.trim(); $("loginmsg").textContent = "";
+  try { await open(); store.set(token); $("token").value = ""; } catch (err) { token = ""; $("loginmsg").textContent = err.message; }
+};
+$("forget").onclick = () => { store.set(""); token = ""; location.reload(); };
+$("send").onsubmit = async e => {
+  e.preventDefault();
+  clearTimeout(guessing); if (!picked) await guess();
+  const button = e.submitter || $("send").querySelector("button"), out = $("out"), bank = $("bank").value;
+  button.disabled = true; out.hidden = false; out.replaceChildren("reading");
+  try {
+    const sender = bank ? "pasted " + bank : "pasted";
+    if (bank) await call("PUT", "/senders", { sender, bank });
+    const sent = await call("POST", "/alerts", { sender, text: $("text").value });
+    let a;
+    for (let i = 0; i < 120; i++) { // a sleeping sprite can take most of a minute
+      a = await call("GET", "/alerts/" + sent.id);
+      if (a.status !== "pending") break;
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    out.replaceChildren(...(sent.status === "duplicate" ? [el("p", {}, "you already sent this a moment ago. this is what finch read:")] : []), facts(a));
+    if (a.status !== "pending") { $("text").value = ""; picked = false; $("guess").textContent = ""; }
+    await refresh();
+  } catch (err) { out.replaceChildren(el("span", { className: "bad" }, err.message)); }
+  button.disabled = false;
+};
+if (token) open().catch(() => { store.set(""); token = ""; $("app").hidden = true; $("login").hidden = false; });
+</script>
+<script>try{if(document.documentElement.dataset.theme==="light")document.getElementById("theme").textContent="dark"}catch(e){}</script>
+</body>
+</html>

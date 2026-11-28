@@ -359,3 +359,13 @@ func TestNaturalistNote(t *testing.T) {
 		t.Error("the report carries its note")
 	}
 }
+
+func TestPagesAreWhole(t *testing.T) {
+	f := setup(t)
+	for path, marker := range map[string]string{"/": "field notebook", "/table": "the banks", "/inbox": `id="app"`} {
+		code, body := f.get(t, path)
+		if code != 200 || len(body) < 5000 || !strings.Contains(body, marker) || !strings.Contains(body, "</html>") && !strings.Contains(body, "</body>") {
+			t.Errorf("%s: %d, %d bytes", path, code, len(body))
+		}
+	}
+}
