@@ -105,8 +105,8 @@ async function refresh() {
     go.disabled = c.alerts.length < 2;
     const drafted = c.naturalist && c.naturalist.decision === "relearn" && c.naturalist.draft; // answers already wait to be checked
     go.onclick = async () => { go.disabled = true; msg.textContent = ""; try { await call("POST", "/drafts", { bank: c.bank, alerts: c.alerts.slice(-30) }); $("teach").dataset.key = ""; await refresh(); $("teach").scrollIntoView(); } catch (err) { msg.textContent = err.message; go.disabled = false; } };
-    const n = c.naturalist, says = n && ({ relearn: `the naturalist wants to re-learn ${c.bank}. check ${n.alerts.length === 1 ? "this answer" : "these " + n.alerts.length + " answers"} under "teach a new bank" to finish. nothing is learned until you approve.`,
-      wait: "the naturalist will wait for more texts before re-learning.", ignore: "the naturalist thinks these aren't payments, so the parser stays as it is." })[n.decision];
+    const n = c.naturalist, when = n && new Date(n.created).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), says = n && `the naturalist decided today at ${when}, and looks again once a day: ` + ({ relearn: `it wants to re-learn ${c.bank}. check ${n.alerts.length === 1 ? "this answer" : "these " + n.alerts.length + " answers"} under "teach a new bank" to finish, or discard them. nothing is learned until someone approves.`,
+      wait: "it will wait for more texts before re-learning.", ignore: "it thinks these aren't payments, so the parser stays as it is." })[n.decision];
     return el("section", {}, el("p", { className: "bad" }, `${c.bank} may have changed how it writes. finch read its texts before, but could not read the last ${c.unread}, since ${c.since}.`),
       says ? el("p", {}, el("strong", {}, says), n.reason ? el("span", { className: "dim" }, " " + n.reason) : null) : null,
       ...(drafted ? [] : [

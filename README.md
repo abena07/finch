@@ -1,6 +1,6 @@
 # finch
 
-**finch is a personal agent on three fly.io sprites. it uses the sprites anthropic connector to build its own parsers, then runs them without ai.**
+**finch is a personal agent on three fly.io sprites. it uses the sprites anthropic connector to build its own parsers, then runs them without ai.** it reads the sms notifications from your bank and mobile money, and tells your phone about a double charge, a price rise or a charge after you cancelled.
 
 **one ancestor, a parser for every bank.** finch teaches itself to read the money texts my bank and mobile money send me. claude breeds tiny python parsers, a sealed fly.io sprite puts each one to the test, and only the fittest live on. after that, the winner reads every new text from that bank on its own, with no ai: fast, free and private. made for the fly.io hacksgiving.
 
