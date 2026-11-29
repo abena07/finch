@@ -49,12 +49,10 @@ flowchart LR
 
 finch acts on its own, and only calls claude where judgement is needed:
 
-- **it runs evolution itself.** after every generation, claude as the naturalist decides whether to continue, branch, stop or ask for more examples, and writes up what it saw.
-- **it notices when something changes,** and decides what to do. when a bank rewords its texts, the naturalist judges whether they are payments written a new way, too few to tell, or junk like a promotion or a scam. if it wants to re-learn, finch drafts the answers itself and asks you to check them; nothing is learned until you approve. it also flags a price that rises and a charge that comes twice or after you cancelled.
-- **it tells you at once.** a double charge, a price rise or a charge after you cancelled goes to your phone as it happens, with a line from the naturalist.
-- **it goes and looks.** when a text holds a link, it sends the scout to browse it in a throwaway sprite and decides whether it's a scam.
-
-what it deliberately doesn't do is send every text to a model. once a bank has a winning parser, reading that bank takes seconds and costs nothing.
+- **it runs evolution itself.** after every generation, the naturalist decides to continue, branch, stop or ask for more examples.
+- **it notices changes and decides.** when a bank rewords its texts, the naturalist judges whether to re-learn, wait or ignore them, and drafts answers for you to approve.
+- **it tells you at once.** double charges, price rises and charges after cancelling go to your phone, with a line from the naturalist.
+- **it goes and looks.** links in texts are opened by the scout in a throwaway sprite and judged as scams or not.
 
 ## take the tour
 
